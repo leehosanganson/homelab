@@ -86,6 +86,15 @@ indexGateway:
 bloomGateway:
   replicas: 0
 
+# Prometheus samples over the last 7 days show less than 90 MiB of chunk-cache
+# working set and less than 24 MiB for results; keep headroom without reserving
+# the chart defaults of 8 GiB and 1 GiB on a small worker node.
+chunksCache:
+  allocatedMemory: 512
+
+resultsCache:
+  allocatedMemory: 256
+
 gateway:
   nginxConfig:
     file: '{{ include "loki.nginxFile" . | replace "$http_host" "$server_name" }}'
