@@ -62,6 +62,7 @@ in
       "overlay" # containerd overlayfs snapshotter
       "tun" # userspace WireGuard VPNs (e.g. Gluetun)
       "vxlan" # flannel VXLAN CNI backend
+      "geneve" # Cilium migration overlay; load before hardening locks runtime module loading
       "veth" # flannel CNI pod<->bridge veth pairs
       "bridge" # CNI bridge
       "br_netfilter" # iptables/bridge filter for kube-proxy
@@ -87,6 +88,7 @@ in
       "xt_mark" # CNI MARK rules
       "nft_chain_nat" # registers nat table chains (PREROUTING/POSTROUTING) for iptables-nft/DNAT
       "xt_nat" # DNAT/SNAT target for iptables-nft compat (CNI portmap)
+      "xt_CT" # Cilium iptables-based masquerading connection-tracking target
       "ipt_REJECT" # REJECT target (IPv4) used by kube-proxy KUBE rules (ClusterIP reachability)
       "ip6t_REJECT" # REJECT target (IPv6) — token/parity module required if IPv6 is enabled
       "ip_tables" # IPv4 rule infrastructure (legacy iptables compat for CNI)
