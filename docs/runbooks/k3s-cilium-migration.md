@@ -14,13 +14,13 @@ A live read-only check on 2026-11-28 found all eight nodes Ready, no Pending pod
 
 The current PodCIDR is `10.42.0.0/16` and the Service CIDR is `10.43.0.0/16`. The operator confirmed that candidate Cilium PodCIDR `10.44.0.0/16` is unused across LAN, VPN, routed, and reserved networks. The seven NixOS hosts and the Ubuntu GPU host currently have Flannel CNI configuration at `/var/lib/rancher/k3s/agent/etc/cni/net.d/10-flannel.conflist` and CNI binaries under `/var/lib/rancher/k3s/data/cni`.
 
-On all seven NixOS nodes, the required `geneve` and `xt_CT` kernel modules exist but are not loaded, and `kernel.modules_disabled=1` prevents loading them at runtime. PR #1294 adds them to the boot module list. A NixOS reboot is required before Cilium is installed. The PR adds peer-scoped Geneve UDP `6081` rules to the shared NixOS firewall for the seven other cluster-node IPs, rather than opening the port to the full LAN. Because these hosts switch from `main` hourly with up to 15 minutes of random delay, the firewall change can reach hosts at different times after merge.
+PR #1294 is merged, and all seven NixOS K3s nodes have completed the controlled activation and reboot. Each has matching active and booted generations, `geneve` and `xt_CT` loaded, Flannel configuration present, K3s active, and peer-scoped UDP `6081` firewall rules.
 
-The Ubuntu GPU node `k3s-gpu-01` runs Ubuntu 24.04.4, K3s `v1.35.6`, kernel `6.8.0-149-generic`, and cgroup v2. Its kernel supports BPF, Geneve, and `xt_CT`; module loading is not locked. Its CNI binary and config paths match the planned Cilium paths. UFW is active with default deny for incoming and routed traffic. It allows Flannel VXLAN UDP `8472` but not Geneve UDP `6081`. Its routed rules currently mention PodCIDR `10.42.0.0/16` and Service CIDR `10.43.0.0/16`, but not the candidate `10.44.0.0/16`. Before installing Cilium, add a persistent UDP `6081` allowance only from the seven other K3s node IPs: `192.168.1.151`, `192.168.1.152`, `192.168.1.154`, `192.168.1.156`, `192.168.1.157`, `192.168.1.158`, and `192.168.1.159`. Add only the routed-network allowances proven necessary by the canary tests. Preserve the existing UFW rules.
+The Ubuntu GPU node `k3s-gpu-01` runs Ubuntu 24.04.4, K3s `v1.35.6`, kernel `6.8.0-149-generic`, and cgroup v2. Its kernel supports BPF, Geneve, and `xt_CT`; module loading is not locked. Its CNI binary and config paths match the planned Cilium paths. A persistent `/etc/modules-load.d/k3s-cilium-prerequisites.conf` loads `geneve` and `xt_CT`, both are loaded now, and persistent UFW UDP `6081` rules allow only the seven other K3s node IPs: `192.168.1.151`, `192.168.1.152`, `192.168.1.154`, `192.168.1.156`, `192.168.1.157`, `192.168.1.158`, and `192.168.1.159`. UFW remains default-deny for routed traffic. Existing UFW forward rules allow only `10.42.0.0/16` to `10.42.0.0/16` and `10.43.0.0/16` to `10.43.0.0/16`; `FLANNEL-FWD` also allows traffic to and from `10.42.0.0/16`. A read-only route and firewall check on 2026-11-29 found the GPU host sends `10.44.0.2` to its default gateway, while `10.42.7.10` uses `flannel.1`. This is the pre-install state and does not predict the route or firewall behavior after Cilium starts. Mixed-PodCIDR forwarding is unproven and remains a stop gate. Preserve existing UFW rules and do not guess at broad routed allowances.
 
 The Cilium migration guide marks migration from an existing NetworkPolicy provider as untested and recommends a lab trial. It disables Cilium policy enforcement during migration. We will keep K3s's NetworkPolicy controller active during the mixed-CNI phase, but its behavior with Cilium-managed pods is not proven by the existing Mini QR test. Verify both allowed and denied traffic on the canary before continuing. Never assume a Ready NetworkPolicy object proves enforcement.
 
-The current disruption budgets for `immich-db-primary` and `paperless-db-primary` allow zero disruptions. `k3s-work-03` currently hosts only DaemonSet pods, no PVC-backed workload pods, and no application workload pods, so it is the leading candidate for the first worker canary. The zero-disruption budgets do not block a drain of `k3s-work-03` if no protected database pod is on that node; verify actual placement and let the eviction API enforce every relevant budget. Recheck node placement, workload state, capacity, and budgets immediately before any drain; do not bypass a PDB.
+Earlier checks found zero disruptions allowed for the `immich-db-primary` and `paperless-db-primary` budgets and found `k3s-work-03` hosting only DaemonSet pods. These are historical observations, not a current maintenance plan or canary selection. Recheck node placement, workload state, capacity, and every relevant PDB immediately before any drain; let the eviction API enforce each budget and never bypass a PDB. This overlay PR selects no canary node.
 
 ## Migration model
 
@@ -32,32 +32,39 @@ During migration, Flannel and Cilium pods must communicate across distinct PodCI
 
 ### 1. Prepare and review the host-prerequisite PR
 
-1. Keep PR #1294 limited to the NixOS boot module and shared Geneve firewall prerequisites plus this runbook. It must not contain Cilium HelmRelease, CRD, or `CiliumNodeConfig` resources.
-2. Obtain required human review and required checks. Do not merge if the PR includes Cilium installation or a node-selection label.
-3. After the prerequisite PR merges, wait for the NixOS auto-upgrades to switch the new configuration. Verify the desired configuration and peer-scoped Geneve firewall rules are present on each of the seven NixOS nodes before scheduling its reboot. Do not manually switch multiple hosts together.
-4. On `k3s-gpu-01`, open Geneve UDP `6081` only from the seven NixOS K3s node IPs. The following UFW loop creates persistent, source-scoped rules; run it only after the prerequisite PR has been reviewed and the host change is approved:
-
-   ```bash
-   for peer in 192.168.1.151 192.168.1.152 192.168.1.154 192.168.1.156 192.168.1.157 192.168.1.158 192.168.1.159; do
-     sudo ufw allow from "$peer" to any port 6081 proto udp
-   done
-   ```
-
-   Confirm the rules are present and preserve UFW's default-deny behavior. Do not open UDP `6081` to the full LAN. Keep the CNI migration blocked until the required routed traffic for mixed PodCIDRs has an explicit, reviewed rule set; do not guess at broad UFW route allowances.
+1. PR #1294 is the prerequisite-only change; it did not install Cilium. The seven NixOS nodes have completed the approved module and firewall rollout. Do not add Cilium resources to that merged PR.
+2. The GPU host's persistent module loading and peer-scoped UDP `6081` rules are in place and verified. No Cilium CNI takeover has occurred.
+3. Keep the Cilium installation PR unmerged until its separate install gate is approved. The mixed-PodCIDR route/firewall behavior remains unproven; define and review exact routed rules using canary evidence before any node migration. Do not open UDP `6081` to the full LAN, alter the GPU route firewall by guesswork, or weaken UFW's default-deny behavior.
 
 ### 2. Load and verify host kernel prerequisites
 
-1. Select one NixOS worker at a time. Start with `k3s-work-03` only if fresh state still shows no application or PVC-backed pods and all required capacity is available. If a relevant eviction is blocked by a PDB, stop; never use `--disable-eviction` or a PDB bypass.
-2. Cordon and normally drain the selected worker, apply its merged NixOS configuration using `nixos/scripts/rebuild.sh`, reboot only that node, and wait for it to become Ready. Keep control-plane quorum intact and do not reboot more than one node at a time.
-3. Verify `geneve` and `xt_CT` are loaded after boot, `kernel.modules_disabled=1`, the Flannel CNI config still exists, K3s is active, and the K3s policy controller reports successful startup and sync. Verify existing workload, DNS, storage, and ingress health before uncordoning.
-4. Repeat for the remaining NixOS nodes only after the previous node passes every check. If a database PDB allows zero disruptions for the node, use the documented CNPG maintenance procedure to move the primary off that node, then confirm a normal drain is allowed. Stop if a PDB still blocks eviction. Do not disable the NixOS host auto-upgrade service as an ad hoc shortcut.
-5. On the GPU node, load `geneve` and `xt_CT` using its approved Ubuntu host procedure, then verify both modules and the UDP `6081` peer rules. Do not reboot it as part of this prerequisite stage.
+1. All seven NixOS nodes completed one-at-a-time activation and reboot after fresh workload and PDB checks. Verify fresh readiness and policy enforcement again before any Cilium rollout; do not repeat host maintenance for this overlay PR.
+2. On `k3s-gpu-01`, verify the persistent module file, loaded `geneve` and `xt_CT` modules, and all seven peer-scoped UDP `6081` rules. This prerequisite work is complete; do not reboot the GPU host as part of this stage.
+3. Confirm all nodes remain on Flannel, all eight nodes are Ready, and the cluster workloads remain healthy. The unresolved routed-forwarding behavior for `10.44.0.0/16` is a blocker for node migration, not permission to add speculative UFW rules.
+4. Respect all PDBs and current node placement for every later drain. Never use `--disable-eviction` or another PDB bypass.
 
 ### 3. Install the secondary overlay
 
-1. Prepare a separate reviewed PR that adds Cilium `1.20.5` to `infra-production`, with Cluster Pool IPAM `10.44.0.0/16`, Geneve UDP `6081`, the verified K3s CNI paths, `policyEnforcementMode: never`, `bpf.hostLegacyRouting: true`, and kube-proxy replacement disabled. Keep the Cilium unmanaged-pod watcher from restarting Flannel pods.
-2. Require the Cilium HelmRelease and `CiliumNodeConfig` CRD health gates before applying the dependent node-config resource. The node selector must match no nodes by default. Do not add the migration label in this PR.
-3. After review and merge, wait for Flux to apply the secondary overlay. Verify every Cilium agent and operator is healthy, Cilium reports zero pods managed by Cilium, every node remains on Flannel, and the new IP pool is `10.44.0.0/16`. Confirm the peer-scoped firewall rules are present. The Geneve data path cannot be proven until the canary has a Cilium-managed Pod; test it there before uncordoning. Verify existing service, DNS, egress, storage, ingress, and allow/deny NetworkPolicy behavior remains unchanged. Stop on any deviation.
+1. Prepare a separate, reviewed PR that adds Cilium `1.20.5` to `infra-production`, with Cluster Pool IPAM `10.44.0.0/16`, Geneve UDP `6081`, the verified K3s CNI paths, `policyEnforcementMode: never`, `bpf.hostLegacyRouting: true`, and kube-proxy replacement disabled. Keep the Cilium unmanaged-pod watcher from restarting Flannel pods. The PR must remain draft and unmerged until the separate install approval gate passes; merging it installs Cilium agents.
+2. Require the `infra-production` Kustomization to wait for the Cilium HelmRelease and `CiliumNodeConfig` CRD health gates before its dependent node-config Kustomization applies. The node selector must match no nodes by default. Do not add the migration label in this PR.
+3. After a separately approved merge, wait for Flux to apply the secondary overlay. Verify every Cilium agent and operator is healthy, Cilium reports zero pods managed by Cilium, every node remains on Flannel, and the new IP pool is `10.44.0.0/16`. Confirm peer-scoped firewall rules. The Geneve data path and mixed-PodCIDR forwarding cannot be proven until a canary has a Cilium-managed Pod; test them there before uncordoning. Verify existing service, DNS, egress, storage, ingress, and allow/deny NetworkPolicy behavior remains unchanged. Stop on any deviation.
+
+### Canary network evidence required before changing GPU forwarding rules
+
+Do not add a GPU UFW routed rule based only on route lookup or assumed Cilium behavior. During the separately approved worker canary, use temporary, least-privilege test endpoints on the canary and on `k3s-gpu-01`; keep the GPU endpoint on Flannel. Run this matrix:
+
+| Source | Destination | Required evidence |
+| --- | --- | --- |
+| Flannel Pod on `k3s-gpu-01` | Cilium-managed Pod on canary | TCP succeeds on the test listener; record routes, packet path, and GPU UFW counters. |
+| Cilium-managed Pod on canary | Flannel Pod on `k3s-gpu-01` | Reverse TCP succeeds; record the same evidence. |
+| Flannel Pod on a non-GPU node | Cilium-managed Pod on canary | TCP succeeds across CNI types; record routes and packet path. |
+| Cilium-managed Pod on canary | Flannel Pod on a non-GPU node | Reverse TCP succeeds; record the same evidence. |
+
+For each GPU direction, collect before/after UFW forward-rule counters and packet observations on the GPU host, plus the active route lookup for the relevant Pod IP. Confirm DNS from both CNI types; do not rely on ping alone. Do not change UFW rules during this evidence collection.
+
+Before uncordoning the canary, verify ClusterIP and direct Pod-IP access to Mini QR. From sources on both CNI types, confirm Traefik is allowed to the protected Mini QR backend and an unrelated source is denied through both the Service IP and direct Pod IP. Record the source/destination Pod IPs and node placement so each result proves which CNI handled each endpoint. Also verify required DNS, egress, storage, ingress, and existing GPU workload paths. Use the approved test window and remove temporary test endpoints after collecting results.
+
+Only propose a GPU UFW change if observed packets and counters show a specific denied flow that the approved Cilium design requires. Scope any rule to the necessary source, destination, protocol, and direction; keep UFW's default routed-deny policy and Geneve peer restrictions. Review that exact rule separately before applying it, then rerun the failed and allowed-path tests. If evidence does not identify a narrow rule, stop and redesign rather than broadening access. This procedure defines evidence to collect; it does not establish that forwarding currently works or authorize a firewall change.
 
 ### 4. Migrate one worker as a production canary
 

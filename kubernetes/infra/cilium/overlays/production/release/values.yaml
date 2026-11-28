@@ -1,0 +1,37 @@
+# Keep Flannel as the active CNI until an operator labels a node for the
+# separately reviewed, one-node-at-a-time migration procedure.
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.44.0.0/16
+    clusterPoolIPv4MaskSize: 24
+
+routingMode: tunnel
+tunnelProtocol: geneve
+tunnelPort: 6081
+
+# Match the K3s containerd paths verified on the cluster nodes.
+cni:
+  install: true
+  binPath: /var/lib/rancher/k3s/data/cni
+  confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d
+  hostConfDirMountPath: /host/var/lib/rancher/k3s/agent/etc/cni/net.d
+  customConf: true
+  exclusive: false
+  uninstall: false
+
+operator:
+  # CiliumNodeConfig is applied only after this CRD is established.
+  skipCRDCreation: false
+  # Do not restart Flannel-managed pods during secondary-overlay installation.
+  unmanagedPodWatcher:
+    restart: false
+
+# The existing K3s NetworkPolicy provider stays in use during migration.
+policyEnforcementMode: never
+bpf:
+  hostLegacyRouting: true
+
+# Keep K3s kube-proxy; replacement is out of scope.
+kubeProxyReplacement: false
