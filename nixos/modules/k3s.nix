@@ -6,6 +6,17 @@
 let
   cfg = config.homelab.k3s;
   isServer = cfg.role == "server";
+  nodeIPs = {
+    k3s-gpu-01 = "192.168.1.131";
+    k3s-ctrl-01 = "192.168.1.151";
+    k3s-ctrl-02 = "192.168.1.152";
+    k3s-ctrl-04 = "192.168.1.154";
+    k3s-work-01 = "192.168.1.156";
+    k3s-work-02 = "192.168.1.157";
+    k3s-work-03 = "192.168.1.158";
+    k3s-work-04 = "192.168.1.159";
+  };
+  peerIPs = lib.filter (ip: ip != nodeIPs.${config.networking.hostName}) (lib.attrValues nodeIPs);
 
   # Wrapper for the Synology CSI node plugin's `chroot /host env iscsiadm ...`
   # invocations. synology-csi v1.2.1's parseSessions() does an unguarded
@@ -221,8 +232,11 @@ in
         ++ [ 9100 ]; # node-exporter: Prometheus host scrape (hostNetwork)
       allowedUDPPorts = [
         8472 # Flannel VXLAN overlay (the existing cluster's CNI backend; k3s default)
-        6081 # Cilium Geneve overlay (candidate migration backend)
       ];
+      # Keep Geneve limited to cluster nodes instead of opening UDP 6081 to the LAN.
+      extraCommands = lib.concatMapStringsSep "\n" (peer: ''
+        iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
+      '') peerIPs;
     };
   };
 }
