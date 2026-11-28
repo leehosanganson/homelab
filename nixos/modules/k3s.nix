@@ -74,6 +74,7 @@ in
       "tun" # userspace WireGuard VPNs (e.g. Gluetun)
       "vxlan" # flannel VXLAN CNI backend
       "geneve" # Cilium migration overlay; load before hardening locks runtime module loading
+      "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
       "veth" # flannel CNI pod<->bridge veth pairs
       "bridge" # CNI bridge
       "br_netfilter" # iptables/bridge filter for kube-proxy
