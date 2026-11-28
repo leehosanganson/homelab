@@ -117,6 +117,18 @@ in
       "xfs"
       # btrfs checksums need crc32c via the crypto API at mount time; runtime
       # module loading is locked by hardening, so it must load at boot.
+      "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
+      "nfnetlink" # Cilium's netlink handle opens NETLINK_NETFILTER in route/reconciler
+      "cls_bpf" # Cilium eBPF TC classifier
+      "sch_ingress" # Cilium eBPF TC ingress qdisc
+      "iptable_filter"
+      "iptable_nat"
+      "iptable_mangle"
+      "iptable_raw"
+      "ip6table_filter"
+      "ip6table_nat"
+      "ip6table_mangle"
+      "ip6table_raw"
       "crc32c_cryptoapi"
     ];
 
@@ -235,9 +247,11 @@ in
         8472 # Flannel VXLAN overlay (the existing cluster's CNI backend; k3s default)
       ];
       # Keep Geneve limited to cluster nodes instead of opening UDP 6081 to the LAN.
-      extraCommands = lib.concatMapStringsSep "\n" (peer: ''
-        iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
-      '') peerIPs;
+      extraCommands = lib.concatMapStringsSep "\n"
+        (peer: ''
+          iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
+        '')
+        peerIPs;
     };
   };
 }
