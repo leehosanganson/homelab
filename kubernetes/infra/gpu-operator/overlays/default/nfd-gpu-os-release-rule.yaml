@@ -7,6 +7,7 @@ spec:
     - name: nvidia-gpu-ubuntu
       labels:
         feature.node.kubernetes.io/system-os_release.ID: ubuntu
+        feature.node.kubernetes.io/system-os_release.VERSION_ID: "24.04"
       matchFeatures:
         - feature: pci.device
           matchExpressions:
