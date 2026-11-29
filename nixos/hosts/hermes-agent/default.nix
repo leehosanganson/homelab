@@ -1,4 +1,16 @@
-{ sops-secrets, ... }: {
+{ lib, sops-secrets, ... }:
+let
+  k3sNodeIPs = lib.attrValues (import ../../modules/k3s-node-ips.nix);
+  trustedSources = lib.map (ip: "${ip}/32") k3sNodeIPs;
+  hermesPorts = [ 8644 9119 ];
+  hermesFirewallRules = lib.concatStringsSep "\n" (
+    lib.concatMap
+      (source: lib.map
+        (port: "iptables -w -A nixos-fw -i eth0 -s ${source} -p tcp --dport ${lib.toString port} -j nixos-fw-accept")
+        hermesPorts)
+      trustedSources);
+in
+{
   imports = [
     ../../modules/users.nix
     ../../modules/hermes-agent.nix
@@ -69,11 +81,6 @@
 
   networking.firewall.enable = true;
   networking.firewall.allowedTCPPorts = [ 22 ];
-  networking.firewall.extraCommands = ''
-    for cidr in 10.42.0.0/16; do
-      for port in 8644 9119; do
-        iptables -w -A nixos-fw -i eth0 -s "$cidr" -p tcp --dport "$port" -j nixos-fw-accept
-      done
-    done
-  '';
+  # Pod egress arrives with its node IP after source NAT; allow only cluster nodes to Hermes ports.
+  networking.firewall.extraCommands = hermesFirewallRules;
 }

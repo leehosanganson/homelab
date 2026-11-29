@@ -12,13 +12,13 @@ Bind the Authentik application to the existing `homelab-allowlist` group. This b
 
 Store the Authentik client ID in the SOPS-managed `hermes-env` environment file as `HERMES_DASHBOARD_OIDC_CLIENT_ID`. Do not commit client credentials. Without a client ID, Hermes must refuse to serve the non-loopback Dashboard because no authentication provider is active.
 
-The Authentik provider and application have not yet been created. Until then, OIDC discovery at the configured issuer is expected to return not found; do not expose or deploy this Dashboard route.
+Before activation, verify OIDC discovery at the configured issuer returns the expected issuer and signing keys. If discovery returns not found or the client ID is absent, keep the Dashboard listener unavailable.
 
 ## Before live Authentik changes or deployment
 
 Follow [Authentik SSO](authentik-sso.md) and [Authentik service onboarding](authentik-service-onboarding.md). Verify administrator sign-in and recovery, and verify a recent database backup before changing Authentik.
 
-The Hermes host must have return routes to the Kubernetes pod networks used by Traefik. Review PR #1309 and confirm its routes are active before testing the Dashboard ingress; do not duplicate those routes in this service overlay.
+Traefik pod egress is source-NATed to the hosting node's LAN IPv4 address before it reaches Hermes. A packet capture confirmed this behavior for the active Traefik replicas. The Hermes firewall therefore allows the current K3s node IPv4 addresses only on ports `8644` and `9119`; both the K3s peer configuration and Hermes firewall rules use the shared inventory in `nixos/modules/k3s-node-ips.nix`. These connections use Hermes' existing LAN route and do not require static return routes to pod CIDRs. If the cluster egress path changes, capture the source address again before changing the allowlist.
 
 ## Verification
 
