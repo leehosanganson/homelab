@@ -346,11 +346,11 @@
     "sops-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795822361,
-        "narHash": "sha256-tECkEsa8pY05obfPQW/mkokzJgkL+DskQ1Q7RZas4rQ=",
+        "lastModified": 1795975900,
+        "narHash": "sha256-7yUHk7BIUIkCF3XTbP2r+0EV+CKFRvk4RCB9m0eliuM=",
         "ref": "main",
-        "rev": "d69d408b569ed8b521fa94050f000d8cb7b3198f",
-        "revCount": 46,
+        "rev": "c1f8bbf492648a2e14d56c2876c1dafd4336428d",
+        "revCount": 47,
         "type": "git",
         "url": "ssh://git@github.com/leehosanganson/sops.git"
       },
