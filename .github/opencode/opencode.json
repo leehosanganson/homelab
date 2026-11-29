@@ -4,7 +4,7 @@
   "default_agent": "homelab",
   "agent": {
     "homelab": {
-      "model": "litellm/unsloth/qwen-3.8",
+      "model": "litellm/unsloth/inkling-2-mini",
       "description": "Main entry point for homelab operations. Orchestrates context gathering, planning, and delegates implementation to native agents.",
       "mode": "primary",
       "prompt": "{file:../agents/homelab.md}",
@@ -77,15 +77,15 @@
       }
     },
     "general": {
-      "model": "litellm/unsloth/qwen-3.8",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     },
     "explore": {
-      "model": "litellm/unsloth/qwen-3.8",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     },
     "scout": {
-      "model": "litellm/unsloth/qwen-3.8",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     }
   },
@@ -116,7 +116,7 @@
         "setCacheKey": true
       },
       "models": {
-        "unsloth/qwen-3.8": { "limit": { "context": 60000, "output": 16384 } }
+        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "output": 4096 } }
       }
     },
     "opencode-go": {
