@@ -71,7 +71,9 @@
   networking.firewall.allowedTCPPorts = [ 22 ];
   networking.firewall.extraCommands = ''
     for cidr in 10.42.0.0/16; do
-      iptables -w -A nixos-fw -i eth0 -s "$cidr" -p tcp --dport 8644 -j nixos-fw-accept
+      for port in 8644 9119; do
+        iptables -w -A nixos-fw -i eth0 -s "$cidr" -p tcp --dport "$port" -j nixos-fw-accept
+      done
     done
   '';
 }

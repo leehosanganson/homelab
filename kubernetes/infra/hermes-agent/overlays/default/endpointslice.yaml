@@ -10,6 +10,9 @@ ports:
   - name: http-webhook
     protocol: TCP
     port: 8644
+  - name: http-dashboard
+    protocol: TCP
+    port: 9119
 endpoints:
   - addresses:
       - 192.168.1.27
