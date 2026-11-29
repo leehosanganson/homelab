@@ -6,13 +6,13 @@ metadata:
     db: n8n-db
 spec:
   enablePDB: false # Temporary for kernel maintenance; restore after rollout.
-  instances: 1
+  instances: 2
   resources:
     requests:
       memory: 192Mi
   storage:
     storageClass: synology-retain
-    size: 30Gi
+    size: 5Gi
   monitoring:
     enablePodMonitor: true
   bootstrap:
