@@ -3,13 +3,15 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs-azure-cli.url = "github:nixos/nixpkgs/nixos-25.11";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs = { nixpkgs, flake-utils, ... }:
+  outputs = { nixpkgs, nixpkgs-azure-cli, flake-utils, ... }:
     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin" ] (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        azurePkgs = nixpkgs-azure-cli.legacyPackages.${system};
       in
       {
         devShells.default = pkgs.mkShell {
@@ -27,6 +29,7 @@
             yq-go
             kubectl-neat
             graphviz
+            azurePkgs.azure-cli
           ];
 
           shellHook = ''
@@ -43,6 +46,7 @@
             echo "  jq / yq         — JSON/YAML processing"
             echo "  kubectl-neat    — Clean kubectl output"
             echo "  dot             — Graphviz diagram rendering"
+            echo "  az              — Azure CLI"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             echo ""
           '';
