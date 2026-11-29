@@ -4,6 +4,7 @@ let
   ha = inputs.hermes-agent;
   haInputs = ha.inputs;
   hermesWeb = ha.packages.${pkgs.stdenv.hostPlatform.system}.web;
+  hermesTui = ha.packages.${pkgs.stdenv.hostPlatform.system}.tui;
 
   # Build the Hermes Python venv directly, skipping the upstream package's
   # TUI npm build (it currently fails because of a private/stale
@@ -29,7 +30,7 @@ let
       ln -s ${ha}/locales $out/share/hermes-agent/locales
       ln -s ${ha}/optional-mcps $out/share/hermes-agent/optional-mcps
       ln -s ${hermesWeb} $out/share/hermes-agent/web_dist
-      mkdir -p $out/share/hermes-agent/ui-tui
+      ln -s ${hermesTui}/lib/hermes-tui $out/share/hermes-agent/ui-tui
 
       for bin in hermes hermes-agent hermes-acp; do
         makeWrapper ${hermesVenv}/bin/$bin $out/bin/$bin \
