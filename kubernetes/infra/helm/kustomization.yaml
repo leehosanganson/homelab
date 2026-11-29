@@ -20,3 +20,4 @@ resources:
   - prometheus-community.yaml
   - authentik.yaml
   - cilium.yaml
+  - csi-driver-nfs.yaml

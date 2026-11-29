@@ -6,6 +6,7 @@ resources:
   - ../../cloudnativepg/overlays/production
   - ../../traefik/overlays/default
   - ../../synology-csi/overlays/default
+  - ../../nfs-csi/overlays/production
   - ../../velero/overlays/default
   - ../../external-secrets/overlays/default
   - ../../authentik/overlays/default
