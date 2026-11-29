@@ -1,5 +1,6 @@
 resources:
   - ../../base
+  - barman-cloud-plugin.yaml
   - configmap.yaml
 
 images:
