@@ -12,7 +12,7 @@ spec:
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:17.5-0.4.3
   storage:
     storageClass: synology-retain
-    size: 4Gi
+    size: 10Gi
   monitoring:
     enablePodMonitor: true
   postgresql:
