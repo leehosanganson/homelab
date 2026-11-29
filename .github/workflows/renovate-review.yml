@@ -87,4 +87,4 @@ jobs:
 
           # Pass prompt as positional argument (double-quoted preserves all special chars).
           PROMPT=$(cat pr-prompt.txt)
-          opencode run --agent dependency-reviewer "$PROMPT"
+          opencode run --agent dependency-reviewer --model llama-cpp/unsloth/inkling-2-mini "$PROMPT"
