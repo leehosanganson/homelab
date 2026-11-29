@@ -34,7 +34,7 @@ During migration, Flannel and Cilium pods must communicate across distinct PodCI
 
 ### Temporary Flux chart-fetch workaround
 
-If deployed, the production root Kustomization includes a temporary NetworkPolicy exception that permits only source `10.42.0.0/32` to reach `app=source-controller` on TCP `9090`. It addresses recurring Helm chart-fetch timeouts, but the exact packet path and root cause remain unproven; this exception is a workaround, not evidence that NetworkPolicy enforcement or Cilium-to-Flannel source preservation is accepted. Do not broaden the source or port. Remove the exception only after source-controller reachability and Flux health are verified without it, with the Cilium source and return path understood. Keep the work01 cutover gated until Cilium's HelmRelease and the required Flux health preflight pass.
+If deployed, the production root Kustomization includes a temporary NetworkPolicy exception that permits only source `10.42.0.0/32` to reach `app=source-controller` on TCP `9090`. Earlier chart fetches succeeded while this rule was present, and timeouts recurred after it was removed, but that sequence does not prove the rule caused recovery. The exact packet path and root cause remain unproven; this exception is a temporary mitigation, not evidence that NetworkPolicy enforcement or Cilium-to-Flannel source preservation is accepted. Do not broaden the source or port. Remove the exception only after source-controller reachability and Flux health are verified without it, with the Cilium source and return path understood. Keep the work01 cutover gated until Cilium's HelmRelease and the required Flux health preflight pass.
 
 ## Ordered rollout
 
