@@ -62,7 +62,8 @@ spec:
             - --port
             - "8080"
             - -c
-            - "8192"
+            - "32768"
+            - --no-kv-offload
             - -np
             - "1"
             - --jinja

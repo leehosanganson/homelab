@@ -45,7 +45,7 @@
       }
     },
     "dependency-reviewer": {
-      "model": "litellm/unsloth/qwen-3.8",
+      "model": "llama-cpp/unsloth/inkling-2-mini",
       "description": "Reviews Renovate dependency update PRs. Uses native explore for local context and web tools for external research.",
       "mode": "primary",
       "prompt": "{file:../agents/dependency-reviewer.md}",
@@ -92,9 +92,19 @@
   "compaction": {
     "auto": true,
     "prune": true,
-    "reserved": 8192
+    "reserved": 2048
   },
   "provider": {
+    "llama-cpp": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local llama.cpp",
+      "options": {
+        "baseURL": "https://llm.homelab.leehosanganson.dev/v1"
+      },
+      "models": {
+        "unsloth/inkling-2-mini": { "limit": { "context": 32768, "output": 4096 } }
+      }
+    },
     "litellm": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM",
