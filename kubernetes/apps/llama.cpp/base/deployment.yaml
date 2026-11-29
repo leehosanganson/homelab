@@ -68,6 +68,8 @@ spec:
             - --jinja
             - -ngl
             - "99"
+            - --load-mode
+            - none
             - --override-tensor
             - 'blk\.[0-5]\.ffn_.*_exps=CPU'
             - --temp
@@ -90,11 +92,11 @@ spec:
           resources:
             limits:
               cpu: "4"
-              memory: 16G
+              memory: 20Gi
               nvidia.com/gpu: "1"
             requests:
               cpu: "2"
-              memory: 4G
+              memory: 20Gi
               nvidia.com/gpu: "1"
       volumes:
         - name: model-storage
