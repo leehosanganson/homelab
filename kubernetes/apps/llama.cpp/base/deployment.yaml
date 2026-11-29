@@ -29,14 +29,14 @@ spec:
               pip install -U huggingface_hub[hf_transfer] hf_transfer && \
               export HF_HUB_ENABLE_HF_TRANSFER=1 && \
               mkdir -p /models && \
-              if [ ! -f /models/Inkling-2-Mini-UD-Q4_K_M.gguf ]; then \
+              if [ ! -f /models/Inkling-2-Mini-IQ4_NL.gguf ]; then \
                 hf download \
-                  unsloth/Inkling-2-Mini-GGUF \
-                  Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file \
-                  --local-dir /models && \
-                mv /models/Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file \
-                  /models/Inkling-2-Mini-UD-Q4_K_M.gguf; \
-              fi
+                  austindixson/Inkling-2-Mini-IQ4_NL-GGUF \
+                  Inkling-2-Mini-IQ4_NL.gguf \
+                  --revision 0748950834cbbe40a7cba8a5162e551c4065f6a9 \
+                  --local-dir /models; \
+              fi && \
+              echo 'bd86380632247c3f39e4265a38490b0d365ef23a4f450bc96c1522220d485264  /models/Inkling-2-Mini-IQ4_NL.gguf' | sha256sum -c -
           env:
             - name: HF_TOKEN
               valueFrom:
@@ -56,7 +56,7 @@ spec:
           image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
           args:
             - -m
-            - /models/Inkling-2-Mini-UD-Q4_K_M.gguf
+            - /models/Inkling-2-Mini-IQ4_NL.gguf
             - --host
             - 0.0.0.0
             - --port
@@ -68,8 +68,16 @@ spec:
             - --jinja
             - -ngl
             - "99"
-            - --override-tensor
-            - 'blk\.[0-5]\.ffn_.*_exps=CPU'
+            - -fa
+            - "on"
+            - -ctk
+            - q8_0
+            - -ctv
+            - q8_0
+            - -ub
+            - "128"
+            - -b
+            - "512"
             - --temp
             - "1.0"
             - --top-p
@@ -90,7 +98,7 @@ spec:
           resources:
             limits:
               cpu: "4"
-              memory: 16G
+              memory: 20Gi
               nvidia.com/gpu: "1"
             requests:
               cpu: "2"
