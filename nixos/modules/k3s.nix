@@ -103,6 +103,7 @@ in
       "nft_chain_nat" # registers nat table chains (PREROUTING/POSTROUTING) for iptables-nft/DNAT
       "xt_nat" # DNAT/SNAT target for iptables-nft compat (CNI portmap)
       "xt_CT" # Cilium iptables-based masquerading connection-tracking target
+      "xt_socket" # Cilium transparent proxy iptables -m socket --transparent match
       "ipt_REJECT" # REJECT target (IPv4) used by kube-proxy KUBE rules (ClusterIP reachability)
       "ip6t_REJECT" # REJECT target (IPv6) — token/parity module required if IPv6 is enabled
       "ip_tables" # IPv4 rule infrastructure (legacy iptables compat for CNI)
@@ -250,6 +251,7 @@ in
       extraCommands = lib.concatMapStringsSep "\n"
         (peer: ''
           iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
+          iptables -w -A nixos-fw -p tcp --dport 4240 -s ${peer} -j nixos-fw-accept
         '')
         peerIPs;
     };
