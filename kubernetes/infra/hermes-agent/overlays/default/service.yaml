@@ -9,3 +9,7 @@ spec:
       port: 8644
       targetPort: 8644
       protocol: TCP
+    - name: http-dashboard
+      port: 9119
+      targetPort: 9119
+      protocol: TCP

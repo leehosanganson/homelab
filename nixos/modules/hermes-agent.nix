@@ -3,10 +3,11 @@
 let
   ha = inputs.hermes-agent;
   haInputs = ha.inputs;
+  hermesWeb = ha.packages.${pkgs.stdenv.hostPlatform.system}.web;
 
   # Build the Hermes Python venv directly, skipping the upstream package's
-  # TUI/Web npm builds (those currently fail because of a private/stale
-  # @nous-research/ui dependency).
+  # TUI npm build (it currently fails because of a private/stale
+  # @nous-research/ui dependency). The separate web output is built below.
   hermesVenv = (pkgs.callPackage "${ha}/nix/python.nix" {
     inherit (haInputs) uv2nix pyproject-nix pyproject-build-systems;
     pythonSrc = ha;
@@ -27,7 +28,8 @@ let
       ln -s ${ha}/plugins $out/share/hermes-agent/plugins
       ln -s ${ha}/locales $out/share/hermes-agent/locales
       ln -s ${ha}/optional-mcps $out/share/hermes-agent/optional-mcps
-      mkdir -p $out/share/hermes-agent/web_dist $out/share/hermes-agent/ui-tui
+      ln -s ${hermesWeb} $out/share/hermes-agent/web_dist
+      mkdir -p $out/share/hermes-agent/ui-tui
 
       for bin in hermes hermes-agent hermes-acp; do
         makeWrapper ${hermesVenv}/bin/$bin $out/bin/$bin \
@@ -50,6 +52,11 @@ in
   services.hermes-agent = {
     enable = true;
     package = hermesAgent;
+    backend = {
+      mode = "dashboard";
+      host = "0.0.0.0";
+      port = 9119;
+    };
 
     # Make the `hermes` CLI available on the system PATH and share HERMES_HOME
     # with the gateway service, so SSH logins can inspect the agent.
@@ -65,6 +72,11 @@ in
       };
       toolsets = [ "all" ];
       compression.target_ratio = 0.1;
+      dashboard = {
+        trusted_proxies = [ "10.42.0.0/16" ];
+        oauth.self_hosted.issuer = "https://authentik.homelab.leehosanganson.dev/application/o/hermes-dashboard/";
+      };
+      plugins.enabled = [ "dashboard_auth/self_hosted" ];
       providers = {
         litellm = {
           name = "litellm";
@@ -113,6 +125,7 @@ in
     };
 
     environmentFiles = [ config.sops.secrets."hermes-env".path ];
+    environment.HERMES_DASHBOARD_PUBLIC_URL = "https://hermes.homelab.leehosanganson.dev";
 
     # MCP credentials are loaded from the sops-managed hermes-env.
     mcpServers = {
