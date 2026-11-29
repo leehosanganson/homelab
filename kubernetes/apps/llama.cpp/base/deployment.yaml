@@ -68,8 +68,6 @@ spec:
             - --jinja
             - -ngl
             - "99"
-            - --load-mode
-            - none
             - --override-tensor
             - 'blk\.[0-5]\.ffn_.*_exps=CPU'
             - --temp
