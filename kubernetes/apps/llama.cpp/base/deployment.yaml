@@ -90,11 +90,11 @@ spec:
           resources:
             limits:
               cpu: "4"
-              memory: 20Gi
+              memory: 16G
               nvidia.com/gpu: "1"
             requests:
               cpu: "2"
-              memory: 20Gi
+              memory: 4G
               nvidia.com/gpu: "1"
       volumes:
         - name: model-storage
