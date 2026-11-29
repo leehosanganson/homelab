@@ -2,6 +2,7 @@ namespace: gpu-operator
 
 resources:
   - namespace.yaml
+  - nfd-gpu-os-release-rule.yaml
   - ../../base
 
 configMapGenerator:
