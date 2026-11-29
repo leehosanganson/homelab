@@ -17,6 +17,7 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 ## Runbooks
 
 - [runbooks/authentik-service-onboarding.md](runbooks/authentik-service-onboarding.md) — Onboarding services with native OIDC or Traefik Forward auth
+- [runbooks/hermes-dashboard.md](runbooks/hermes-dashboard.md) — Hermes Dashboard access, Authentik setup, and verification
 - [runbooks/cnpg-operator-adoption.md](runbooks/cnpg-operator-adoption.md) — Checklist for adopting the CloudNativePG operator into Flux
 - [runbooks/homelab-shutdown-startup.md](runbooks/homelab-shutdown-startup.md) — Whole-homelab planned shutdown and startup sequence with live-state safety gates
 - [runbooks/cluster-recovery.md](runbooks/cluster-recovery.md) — Full-cluster recovery flow (Flux bootstrap, Velero restore, CNPG recovery)

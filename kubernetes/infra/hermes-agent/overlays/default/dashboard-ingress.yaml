@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hermes-dashboard
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+    traefik.ingress.kubernetes.io/router.middlewares: hermes-agent-hermes-dashboard-https-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: hermes.homelab.leehosanganson.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hermes-agent
+                port:
+                  number: 9119
+  tls:
+    - hosts:
+        - hermes.homelab.leehosanganson.dev
+      secretName: hermes-dashboard-tls
