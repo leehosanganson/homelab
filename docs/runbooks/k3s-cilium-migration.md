@@ -90,7 +90,13 @@ Only propose a GPU UFW change if observed packets and counters show a specific d
 
 Before the first node migration, preserve that node's exact `10-flannel.conflist`, existing Flannel CNI binaries, current host firewall state, and the node's pre-migration label and CNI status. Confirm the approved rollback can restore a Flannel CNI config and recover networking without broad firewall cleanup. The Cilium migration guide does not provide a tested rollback for this cluster's existing NetworkPolicy provider, so do not claim rollback is proven.
 
-If the canary fails, keep that node cordoned and stop the cluster rollout. Restore only the known Flannel configuration and prior node configuration for the canary, reboot only that node if required by the reviewed recovery steps, and verify the node plus its workloads before uncordoning. Do not remove Cilium from the whole cluster, delete policy chains, use `k3s-killall.sh`, or change other nodes during a canary rollback. If the approved node recovery does not restore networking, preserve evidence and escalate rather than improvising.
+If the canary fails, keep that node cordoned and stop the cluster rollout. This runbook does not authorize host changes; use only a separately reviewed and explicitly authorized, node-scoped recovery procedure.
+
+1. Preserve the exact Flannel CNI configuration and record the node's CNI files and migration label before recovery. If recovery changes a `CiliumNodeConfig` selector or its matching node label, do not assume the running agent has loaded the new configuration: Cilium applies per-node configuration changes only after the agent pod is recreated or the node is restarted.
+2. Before restoring or removing any CNI file, verify that the replacement agent no longer applies the migration-specific CNI settings or writes/renames CNI files. Use startup logs and supported effective-configuration checks; do not infer safety from a missing configuration key or Helm values alone. Require explicit evidence that the replacement agent will leave the Flannel configuration untouched. If the effective behavior cannot be established, stop with the node cordoned and escalate.
+3. Reboot only that node if the reviewed procedure requires it. Verify the node and its workloads before any separately authorized uncordon.
+
+Do not remove Cilium from the whole cluster, delete policy chains, use `k3s-killall.sh`, or change other nodes during a canary rollback. If recovery does not restore networking, preserve evidence and escalate rather than improvising.
 
 ## Acceptance checks
 
@@ -110,4 +116,4 @@ If the canary fails, keep that node cordoned and stop the cluster rollout. Resto
 - [Cilium 1.20 cluster migration guide](https://docs.cilium.io/en/v1.20/installation/k8s-install-migration/)
 - [Cilium 1.20 system requirements](https://docs.cilium.io/en/v1.20/operations/system_requirements/)
 - [K3s server networking defaults](https://docs.k3s.io/cli/server)
-- [Cilium per-node configuration](https://docs.cilium.io/en/stable/configuration/per-node-config/)
+- [Cilium 1.20 per-node configuration](https://docs.cilium.io/en/v1.20/configuration/per-node-config/)
