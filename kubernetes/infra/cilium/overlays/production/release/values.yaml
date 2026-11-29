@@ -11,6 +11,9 @@ routingMode: tunnel
 tunnelProtocol: geneve
 tunnelPort: 6081
 
+# Preserve Cilium Pod IPs when they reach Flannel-managed Pods during migration.
+ipv4NativeRoutingCIDR: 10.42.0.0/16
+
 # Match the K3s containerd paths verified on the cluster nodes.
 cni:
   install: true
