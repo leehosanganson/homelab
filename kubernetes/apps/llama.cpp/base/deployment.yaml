@@ -29,9 +29,14 @@ spec:
               pip install -U huggingface_hub[hf_transfer] hf_transfer && \
               export HF_HUB_ENABLE_HF_TRANSFER=1 && \
               mkdir -p /models && \
-              hf download \
-                unsloth/Qwen3.8-27B-GGUF Qwen3.8-27B-UD-Q3_K_XL.gguf \
-                --local-dir /models
+              if [ ! -f /models/Inkling-2-Mini-UD-Q4_K_M.gguf ]; then \
+                hf download \
+                  unsloth/Inkling-2-Mini-GGUF \
+                  Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file \
+                  --local-dir /models && \
+                mv /models/Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file \
+                  /models/Inkling-2-Mini-UD-Q4_K_M.gguf; \
+              fi
           env:
             - name: HF_TOKEN
               valueFrom:
@@ -48,44 +53,33 @@ spec:
               memory: 28Gi
       containers:
         - name: llama-cpp
-          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:334ddc356f5ad08dbf7eb6c98d1739a72e15b5cf452d1aeeae740c6625eb1226
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
           args:
             - -m
-            - /models/Qwen3.8-27B-UD-Q3_K_XL.gguf
+            - /models/Inkling-2-Mini-UD-Q4_K_M.gguf
             - --host
             - 0.0.0.0
             - --port
             - "8080"
             - -c
-            - "65536"
+            - "8192"
             - -np
             - "1"
-            - --spec-type
-            - draft-mtp
-            - --spec-draft-n-max
-            - "4"
-            - -fa
-            - "1"
-            - --cache-type-k
-            - q4_0
-            - --cache-type-v
-            - q4_0
+            - --jinja
             - -ngl
             - "99"
+            - --override-tensor
+            - 'blk\.([0-5]|1[8-9]|2[0-3])\.ffn_.*_exps=CPU'
             - --temp
-            - "0.7"
+            - "1.0"
             - --top-p
-            - "0.8"
+            - "1.0"
             - --top-k
-            - "20"
-            - --presence_penalty
-            - "1.5"
+            - "0"
             - --min-p
-            - "0.00"
+            - "0.0"
             - --alias
-            - "unsloth/qwen3.8"
-            - --chat-template-kwargs
-            - '{"enable_thinking":false}'
+            - "unsloth/inkling-2-mini"
 
           ports:
             - name: http
