@@ -91,7 +91,6 @@
   },
   "compaction": {
     "auto": true,
-    "prune": true,
     "buffer": 1229
   },
   "provider": {
