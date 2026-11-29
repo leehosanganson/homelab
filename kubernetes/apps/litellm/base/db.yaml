@@ -6,7 +6,7 @@ metadata:
     db: litellm-db
 spec:
   enablePDB: false # Temporary for kernel maintenance; restore after rollout.
-  instances: 1
+  instances: 2
   resources:
     requests:
       memory: 192Mi
