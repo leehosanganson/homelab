@@ -45,7 +45,7 @@
       }
     },
     "dependency-reviewer": {
-      "model": "llama-cpp/unsloth/inkling-2-mini",
+      "model": "litellm/unsloth/inkling-2-mini",
       "description": "Reviews Renovate dependency update PRs. Uses native explore for local context and web tools for external research.",
       "mode": "primary",
       "prompt": "{file:../agents/dependency-reviewer.md}",
