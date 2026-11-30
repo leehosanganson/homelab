@@ -9,6 +9,8 @@ on:
       - ".github/workflows/flux-validate.yml"
       - "kubernetes/**"
       - "fluxcd/clusters/**"
+      - "scripts/k3s-cilium-acceptance.sh"
+      - "scripts/tests/test_k3s_cilium_acceptance.sh"
   push:
     branches:
       - main
@@ -16,6 +18,8 @@ on:
       - ".github/workflows/flux-validate.yml"
       - "kubernetes/**"
       - "fluxcd/clusters/**"
+      - "scripts/k3s-cilium-acceptance.sh"
+      - "scripts/tests/test_k3s_cilium_acceptance.sh"
 
 permissions:
   contents: read
@@ -52,6 +56,9 @@ jobs:
           kustomize version
           kubeconform -v
 
+      - name: Test on-demand Cilium acceptance runner
+        run: bash scripts/tests/test_k3s_cilium_acceptance.sh
+
       - name: Lint kustomization files
         run: |
           set -e
@@ -70,6 +77,7 @@ jobs:
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/overlays/production -o /tmp/bundle/apps-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
 
       - name: Validate rendered manifests with kubeconform
         run: |
@@ -82,7 +90,7 @@ jobs:
           # ObjectStore, ClusterIssuer, ClusterSecretStore, GitRepository,
           # HelmRepository, VolumeSnapshotClass, Middleware, Schedule, Backup, etc.)
           # are validated against schemas from datreeio/CRDs-catalog.
-          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml; do
+          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml /tmp/bundle/cilium-acceptance.yaml; do
             echo "Validating $f ..."
             kubeconform -strict -summary \
               -schema-location default \
