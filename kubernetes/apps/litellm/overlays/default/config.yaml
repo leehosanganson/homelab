@@ -12,6 +12,8 @@ model_list:
 
 general_settings:
   disable_env_credential_login: true
+  background_health_checks: true
+  health_check_interval: 3600
 litellm_settings:
   cache: True
   callbacks: ["prometheus"]
