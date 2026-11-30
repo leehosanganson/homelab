@@ -9,6 +9,8 @@ containerSecurityContext:
     drop: [ALL]
 
 gitea:
+  admin:
+    existingSecret: forgejo-admin-credentials
   additionalConfigFromEnvs:
     - name: FORGEJO__DATABASE__PASSWD
       valueFrom:
