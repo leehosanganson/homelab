@@ -32,6 +32,10 @@ Cilium will first run as a secondary Geneve overlay using Cluster Pool IPAM and 
 
 During migration, Flannel and Cilium pods must communicate across distinct PodCIDRs. Cilium policy enforcement remains disabled while K3s policy rules continue to run. The Cilium Helm values set `ipv4NativeRoutingCIDR: 10.42.0.0/16` so traffic to Flannel-managed Pods keeps its original Cilium Pod IP instead of being masqueraded to the Flannel tunnel interface address; this lets K3s NetworkPolicy match the actual source Pod. Keep host routes for `10.42.0.0/16` through Flannel. For replies to Cilium Pods, the Flannel node must send destinations in `10.44.0.0/16` through its Cilium-installed route and Geneve datapath to the node that owns the destination PodCIDR. Verify that return route and traffic on the canary before proceeding; if either is missing, stop and do not add speculative routes. Cilium's migration guide says this existing-provider transition is untested. Do not switch policy enforcement, stop K3s's policy controller, or remove stale policy rules until all nodes use Cilium and a separate, reviewed handoff step is ready.
 
+### Temporary Flux chart-fetch workaround
+
+If deployed, the production root Kustomization includes a temporary NetworkPolicy exception that permits only source `10.42.0.0/32` to reach `app=source-controller` on TCP `9090`. Earlier chart fetches succeeded while this rule was present, and timeouts recurred after it was removed, but that sequence does not prove the rule caused recovery. The exact packet path and root cause remain unproven; this exception is a temporary mitigation, not evidence that NetworkPolicy enforcement or Cilium-to-Flannel source preservation is accepted. Do not broaden the source or port. Remove the exception only after source-controller reachability and Flux health are verified without it, with the Cilium source and return path understood. Keep the work01 cutover gated until Cilium's HelmRelease and the required Flux health preflight pass.
+
 ## Ordered rollout
 
 ### 1. Prepare and review the host-prerequisite PR
