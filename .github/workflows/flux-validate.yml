@@ -51,7 +51,7 @@ jobs:
           chmod +x "$HOME/.local/bin/kubeconform"
 
           curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64.tar.gz" | \
-            tar -xz -C "$HOME/.local/bin" yq_linux_amd64
+            tar -xz -C "$HOME/.local/bin" ./yq_linux_amd64
           mv "$HOME/.local/bin/yq_linux_amd64" "$HOME/.local/bin/yq"
           chmod +x "$HOME/.local/bin/yq"
 
