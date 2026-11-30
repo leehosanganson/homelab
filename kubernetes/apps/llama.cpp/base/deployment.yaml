@@ -63,7 +63,6 @@ spec:
             - "8080"
             - -c
             - "65536"
-            - --no-kv-offload
             - -np
             - "1"
             - --jinja
@@ -72,9 +71,9 @@ spec:
             - -fa
             - "on"
             - -ctk
-            - q8_0
+            - q4_0
             - -ctv
-            - q8_0
+            - q4_0
             - -ub
             - "32"
             - -b
