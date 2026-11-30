@@ -2,6 +2,10 @@
 
 Procedures for safely testing changes in-cluster before merging to `main`.
 
+## Cilium network acceptance
+
+Use the [on-demand Cilium acceptance checks](k3s-cilium-acceptance-tests.md) to exercise allowed DNS, ClusterIP, and cross-node Pod-IP paths with temporary resources. The runner removes its namespace on exit and does not test denied traffic or NetworkPolicy enforcement.
+
 ## Test a PR Branch in-Cluster via FluxCD
 
 Use this SOP to deploy and validate changes from a PR branch in-cluster via FluxCD, without merging into `main`.
