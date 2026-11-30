@@ -39,7 +39,6 @@ The entire homelab is provisioned and configured using a fully declarative IaC a
 
 ### Applications
 
-<<<<<<< HEAD
 |                                                              Logo                                                               | Name                                                                         | Description                                                 |
 | :-----------------------------------------------------------------------------------------------------------------------------: | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/actual-budget.png" alt="Actual Budget Logo" height="32"/> | [Actual Budget](https://github.com/actualbudget/actual)                      | Personal finance management                                 |
