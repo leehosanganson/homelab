@@ -21,7 +21,7 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: lidarr
-          image: linuxserver/lidarr:nightly@sha256:5618a549ba6ef21318d24f869764fa58f51629b063a1a1ebf11cf8f32d1f5b8a
+          image: linuxserver/lidarr:nightly@sha256:c788e1cfab4802e4e7850ac0e878a1e8412ba90f5873cf72d276d405103f8d12
           ports:
             - containerPort: 8686
               name: http
