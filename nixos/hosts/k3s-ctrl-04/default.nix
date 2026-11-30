@@ -3,6 +3,7 @@
     ../../modules/users.nix
     ../../modules/hardening.nix
     ../../modules/k3s.nix
+    ../../modules/auto-upgrade.nix
     ../../modules/disko.nix
     ../../modules/sops-bootstrap.nix
   ];
@@ -31,6 +32,10 @@
     enable = true;
     role = "server";
     serverAddr = "https://192.168.1.250:6443";
-    extraFlags = [ "--tls-san" "192.168.1.250" ];
+    extraFlags = [
+      "--tls-san"
+      "192.168.1.250"
+      "--node-taint=node-role.kubernetes.io/control-plane=true:NoSchedule"
+    ];
   };
 }

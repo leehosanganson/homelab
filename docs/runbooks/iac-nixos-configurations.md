@@ -16,13 +16,11 @@ nixos/
 ├── flake.nix          # Main flake entry point
 ├── flake.lock
 ├── hosts/             # Per-VM host configurations
-│   ├── opencode-1/
 │   ├── haproxy-{1,2,3}/
 │   └── ...
 ├── keys/              # Pre-generated SSH host keys for sops-nix Day-0 bootstrap
 │   └── <hostname>/etc/ssh/
 ├── modules/           # Reusable NixOS modules
-│   ├── opencode.nix
 │   ├── sops-bootstrap.nix
 │   ├── haproxy.nix
 │   └── ...
@@ -71,6 +69,12 @@ To pull the latest secrets revision before deploying, pass the optional flag:
 ./nixos/scripts/rebuild.sh --update-secrets <hostname> <target-ip>
 ```
 
+### K3s NetworkPolicy enforcement
+
+K3s embeds kube-router's NetworkPolicy controller. On NixOS K3s nodes in this repository, `security.lockKernelModules` prevents runtime loading, so the shared K3s module must load the required ipset, iptables-extension, and nftables-expression kernel modules at boot. With the `iptables-nft` backend, kube-router rules using `-m limit` and `-j NFLOG` are translated to native nftables `limit` and `log` expressions; the `xt_limit` and `xt_NFLOG` modules alone do not provide those expressions. A Ready `NetworkPolicy` object does not prove enforcement: if the K3s log reports a network-policy controller startup or iptables sync error, treat all policies on that node as unenforced until the node configuration is corrected and verified.
+
+After any change to these kernel prerequisites, use the staged NixOS host rollout process. Before a host reboot, cordon and drain that node; respect PodDisruptionBudgets and stop if eviction is blocked rather than forcing it. Reboot only one node at a time, then verify its workloads recover before proceeding to another node. Do not restart K3s or reboot multiple cluster nodes together. Verify the K3s log reports the network-policy controller started and its policy sync succeeds, then test both an allowed source and a denied source against the selected workload before relying on policy isolation. Nodes not managed by this NixOS flake need equivalent prerequisites and separate verification; this procedure does not configure them.
+
 ---
 
 ## Secrets & SOPS
@@ -78,6 +82,16 @@ To pull the latest secrets revision before deploying, pass the optional flag:
 Each host imports [`sops-bootstrap.nix`](../nixos/modules/sops-bootstrap.nix) which configures sops-nix to use the bootstrap SSH key injected during provisioning. This eliminates per-host key management — all hosts share the same Day-0 decryption capability.
 
 Encrypted secrets are stored in the external repository and referenced by each host's NixOS configuration via `defaultSopsFile`.
+
+### Private flake input access
+
+The NixOS flake includes the private `sops-secrets` Git repository as an input. Automatic upgrades use `/etc/ssh/bootstrap-vm` as the SSH identity for Git fetches by the `nixos-upgrade` service. This private key must be present and usable by root, and its associated GitHub account must have read access to the private `sops-secrets` repository. Provision and manage the private key outside this repository; do not store credentials here. Public read access to the `homelab` repository is also required.
+
+The service accepts GitHub's ED25519 host key only. NixOS pins the key in `/etc/ssh/ssh_known_hosts` with fingerprint `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`; host-key checking is strict, and per-user known-host files are not used. If GitHub rotates this key, upgrades fail closed until the pin is updated after verifying the new key.
+
+### Automatic upgrades
+
+Each configured NixOS host uses the built-in `system.autoUpgrade` service to pull and switch to the `main` branch configuration for its own hostname from the `nixos/` flake directory in the public `homelab` repository. The service runs hourly, with a randomized delay of up to 15 minutes to spread builds across hosts. It uses the committed `flake.lock` and does not automatically reboot. A host switches to the new configuration only after its build succeeds.
 
 ---
 

@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: home-assistant-app
-          image: ghcr.io/home-assistant/home-assistant:2026.8.3@sha256:14931c6b13756317849f46da1d01b45937a1150db66c081cfe529d48215943fe
+          image: ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
           securityContext:
             capabilities:
               add:
@@ -27,10 +27,10 @@ spec:
                 name: home-assistant-config
           resources:
             requests:
-              memory: 256Mi
+              memory: 512Mi
               cpu: 100m
             limits:
-              memory: "1Gi"
+              memory: "896Mi"
               cpu: "1000m"
           volumeMounts:
             - name: config

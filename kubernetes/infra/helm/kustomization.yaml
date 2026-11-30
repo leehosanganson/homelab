@@ -12,11 +12,13 @@ resources:
   - immich-app.yaml
   - harbor.yaml
   - metrics-server.yaml
-  - rancher-stable.yaml
   - traefik.yaml
   - grafana.yaml
   - grafana-community.yaml
   - garage.yaml
   - garage-ui.yaml
   - prometheus-community.yaml
+  - authentik.yaml
+  - cilium.yaml
+  - csi-driver-nfs.yaml
   - forgejo-helm.yaml

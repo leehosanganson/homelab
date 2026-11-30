@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: karakeep-configuration
-data:
-  NEXTAUTH_URL: http://localhost:3000

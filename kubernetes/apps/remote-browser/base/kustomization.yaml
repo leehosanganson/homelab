@@ -1,0 +1,10 @@
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - transport.yaml
+  - pvc.yaml
+
+labels:
+  - pairs:
+      app: remote-browser

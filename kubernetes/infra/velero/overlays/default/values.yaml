@@ -20,11 +20,18 @@ credentials:
 
 initContainers:
   - name: velero-plugin-for-microsoft-azure
-    image: velero/velero-plugin-for-microsoft-azure:v1.14.2
+    image: velero/velero-plugin-for-microsoft-azure:v1.15.0
     volumeMounts:
       - mountPath: /target
         name: plugins
 
 deployNodeAgent: true
+
+nodeAgent:
+  tolerations:
+    - key: gpu
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
 
 features: EnableCSI

@@ -16,7 +16,7 @@ nodes = {
     datastore = "local-lvm"
   }
   "haproxy-2" = {
-    node      = "pve02"
+    node      = "pve04"
     vm_id     = 202
     cores     = 2
     memory    = 2048
@@ -31,14 +31,6 @@ nodes = {
     disk_size = 20
     datastore = "local-lvm",
   }
-  # "opencode-1" = {
-  #  node      = "pve01"
-  #  vm_id     = 301
-  #  cores     = 4
-  #  memory    = 4096
-  #  disk_size = 40
-  #  datastore = "local-lvm"
-  # }
   "matter-server" = {
     node      = "pve01"
     vm_id     = 302
@@ -59,28 +51,57 @@ nodes = {
     vm_id     = 303
     cores     = 2
     memory    = 4096
-    disk_size = 30
+    disk_size = 200
     datastore = "local-lvm"
   }
   "pihole-1" = {
-    node      = "pve04"
+    node      = "pve01"
     vm_id     = 102
     cores     = 2
     memory    = 2048
     disk_size = 20
     datastore = "local-lvm"
   }
+  "technitium-1" = {
+    node      = "pve01"
+    vm_id     = 211
+    cores     = 2
+    memory    = 2048
+    disk_size = 20
+    datastore = "local-lvm"
+  }
   "pihole-2" = {
-    node      = "pve02"
+    node      = "pve04"
     vm_id     = 103
     cores     = 2
     memory    = 2048
     disk_size = 20
     datastore = "local-lvm"
   }
-  # NixOS k3s nodes — first of the rollout replacing the existing Ubuntu k3s
-  # cluster. Both on pve04 (192.168.1.194); ctrl-04 is the control plane,
-  # work-01 the worker. Join via existing cluster token (sops: k3s-token).
+  "technitium-2" = {
+    node      = "pve04"
+    vm_id     = 212
+    cores     = 2
+    memory    = 2048
+    disk_size = 20
+    datastore = "local-lvm"
+  }
+  "k3s-ctrl-01" = {
+    node      = "pve01"
+    vm_id     = 108
+    cores     = 4
+    memory    = 4096
+    disk_size = 250
+    datastore = "local-lvm"
+  }
+  "k3s-ctrl-02" = {
+    node      = "pve02"
+    vm_id     = 109
+    cores     = 4
+    memory    = 4096
+    disk_size = 250
+    datastore = "local-lvm"
+  }
   "k3s-ctrl-04" = {
     node      = "pve04"
     vm_id     = 104
@@ -102,6 +123,22 @@ nodes = {
     vm_id     = 106
     cores     = 8
     memory    = 8192
+    disk_size = 250
+    datastore = "local-lvm"
+  }
+  "k3s-work-03" = {
+    node      = "pve01"
+    vm_id     = 107
+    cores     = 8
+    memory    = 16384
+    disk_size = 250
+    datastore = "local-lvm"
+  }
+  "k3s-work-04" = {
+    node      = "pve02"
+    vm_id     = 110
+    cores     = 8
+    memory    = 16384
     disk_size = 250
     datastore = "local-lvm"
   }

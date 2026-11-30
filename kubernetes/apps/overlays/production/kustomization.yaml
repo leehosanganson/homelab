@@ -1,5 +1,6 @@
 resources:
   - namespaces
+  - limit-ranges.yaml
   - ../../actual-budget/overlays/default
   - ../../homepage/overlays/default
   - ../../commafeed/overlays/default
@@ -10,13 +11,12 @@ resources:
   - ../../karakeep/overlays/default
   - ../../litellm/overlays/default
   - ../../media/overlays/default
+  - ../../minecraft/overlays/default
   - ../../n8n/overlays/default
   - ../../openwebui/overlays/default
-  - ../../opencode/overlays/default
   - ../../searxng/overlays/default
   - ../../paperless-ngx/overlays/default
   - ../../llama.cpp/overlays/default
-  - ../../whoami/overlays/default
   - ../../zotero-webdav/overlays/default
   - ../../navidrome/overlays/default
   - ../../immich/overlays/default
@@ -25,9 +25,8 @@ resources:
   - ../../syncthing/overlays/default
   - ../../portfolio/overlays/default
   - ../../mini-qr/overlays/default
-  - ../../chrome-runner/overlays/default
+  - ../../remote-browser/overlays/default
   - ../../forgejo/overlays/default
-  - ../../forgejo-runner/overlays/default
 
 labels:
   - includeSelectors: false

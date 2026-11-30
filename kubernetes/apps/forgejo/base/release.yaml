@@ -3,6 +3,7 @@ kind: HelmRelease
 metadata:
   name: forgejo
 spec:
+  releaseName: forgejo
   interval: 1h
   chart:
     spec:

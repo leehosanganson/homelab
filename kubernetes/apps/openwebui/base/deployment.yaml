@@ -21,7 +21,7 @@ spec:
           persistentVolumeClaim:
             claimName: open-webui-pvc
       containers:
-        - image: ghcr.io/open-webui/open-webui:v0.11.1@sha256:6bb1fbe8ab0a3e0456067f493044ffb66a30a65a34be47f6a5862176a370dd16
+        - image: ghcr.io/open-webui/open-webui:v0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
           name: open-webui
           ports:
             - containerPort: 8080
@@ -30,10 +30,10 @@ spec:
                 name: open-web-ui-configmap
           resources:
             requests:
-              memory: 512Mi
+              memory: 768Mi
               cpu: 100m
             limits:
-              memory: "2Gi"
+              memory: "1.2Gi"
               cpu: "1000m"
           volumeMounts:
             - name: webui-data

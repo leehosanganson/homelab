@@ -24,7 +24,24 @@ in
     description = "Pi-hole adlists subscribed to for this host.";
   };
 
+  options.homelab.pihole.subnetRoutes = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    description = "LAN subnets to advertise to the tailnet via Tailscale.";
+  };
+
   config = {
+    # lockKernelModules blocks runtime autoload; load netfilter modules so tailscale's
+    # iptables-nft can create the nat POSTROUTING chain and MARK forwarded traffic.
+    # Mirrors nixos/modules/k3s.nix.
+    boot.kernelModules = lib.mkIf (cfg.subnetRoutes != [ ]) [
+      "nf_nat"
+      "nft_chain_nat"
+      "xt_MASQUERADE"
+      "xt_mark"
+      "ip_tables"
+    ];
+
     # Admin password: injected at boot via sops-nix + FTL env override
     sops.secrets."pihole-secret" = {
       mode = "0400";
@@ -58,6 +75,8 @@ in
             "192.168.1.131 k3s-gpu-01.home.lab"
             "192.168.1.156 k3s-work-01.home.lab"
             "192.168.1.157 k3s-work-02.home.lab"
+            "192.168.1.158 k3s-work-03.home.lab"
+            "192.168.1.159 k3s-work-04.home.lab"
             "192.168.1.240 mac-mini.home.lab"
             "192.168.1.197 nas1.home.lab"
             "192.168.1.132 pihole-1.home.lab"
@@ -71,6 +90,7 @@ in
         # Local DNS rewrite: resolve the homelab domain and all its subdomains
         # to the HAProxy
         misc.dnsmasq_lines = [
+          "local=/homelab.leehosanganson.dev/"
           "address=/homelab.leehosanganson.dev/192.168.1.250"
           "local-ttl=3600"
         ];
@@ -84,5 +104,22 @@ in
       enable = true;
       ports = [ "80" ];
     };
+
+    services.tailscale = {
+      enable = true;
+      openFirewall = true; # UDP for WireGuard NAT traversal
+      # Server mode enables IP forwarding so the host can route tailnet clients
+      # to the advertised LAN subnets.
+      useRoutingFeatures = if cfg.subnetRoutes != [ ] then "server" else "client";
+      # Advertise the LAN subnets so tailnet clients can reach internal
+      # services (e.g. *.homelab.leehosanganson.dev → HAProxy VIP) over the
+      # tailnet. Routes must also be approved in the Tailscale admin console.
+      extraSetFlags = lib.mkIf (cfg.subnetRoutes != [ ]) [
+        "--advertise-routes=${builtins.concatStringsSep "," cfg.subnetRoutes}"
+      ];
+    };
+
+    # Tailnet can reach Pi-hole directly (DNS 53 + admin UI 80).
+    networking.firewall.trustedInterfaces = [ "tailscale0" ];
   };
 }

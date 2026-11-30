@@ -19,7 +19,7 @@ spec:
         nvidia.com/gpu.present: "true"
       initContainers:
         - name: download-model
-          image: python:3.14-slim@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          image: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
           command:
             - sh
             - -c
@@ -29,9 +29,14 @@ spec:
               pip install -U huggingface_hub[hf_transfer] hf_transfer && \
               export HF_HUB_ENABLE_HF_TRANSFER=1 && \
               mkdir -p /models && \
-              hf download \
-                unsloth/Qwen3.8-27B-GGUF Qwen3.8-27B-UD-Q3_K_XL.gguf \
-                --local-dir /models
+              if [ ! -f /models/Inkling-2-Mini-IQ4_NL.gguf ]; then \
+                hf download \
+                  austindixson/Inkling-2-Mini-IQ4_NL-GGUF \
+                  Inkling-2-Mini-IQ4_NL.gguf \
+                  --revision 0748950834cbbe40a7cba8a5162e551c4065f6a9 \
+                  --local-dir /models; \
+              fi && \
+              echo 'bd86380632247c3f39e4265a38490b0d365ef23a4f450bc96c1522220d485264  /models/Inkling-2-Mini-IQ4_NL.gguf' | sha256sum -c -
           env:
             - name: HF_TOKEN
               valueFrom:
@@ -43,17 +48,15 @@ spec:
               mountPath: /models
           resources:
             requests:
-              cpu: 500m
-              memory: 2Gi
+              memory: 20Gi
             limits:
-              cpu: 1
-              memory: 4Gi
+              memory: 28Gi
       containers:
         - name: llama-cpp
-          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:45047ae940975851c3b195997c91f6bb4add4b941880d94287e5f21ff5a6369a
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
           args:
             - -m
-            - /models/Qwen3.8-27B-UD-Q3_K_XL.gguf
+            - /models/Inkling-2-Mini-IQ4_NL.gguf
             - --host
             - 0.0.0.0
             - --port
@@ -62,32 +65,29 @@ spec:
             - "65536"
             - -np
             - "1"
-            - --spec-type
-            - draft-mtp
-            - --spec-draft-n-max
-            - "4"
-            - -fa
-            - "1"
-            - --cache-type-k
-            - q4_0
-            - --cache-type-v
-            - q4_0
+            - --jinja
             - -ngl
             - "99"
+            - -fa
+            - "on"
+            - -ctk
+            - q4_0
+            - -ctv
+            - q4_0
+            - -ub
+            - "32"
+            - -b
+            - "512"
             - --temp
-            - "0.7"
+            - "1.0"
             - --top-p
-            - "0.8"
+            - "1.0"
             - --top-k
-            - "20"
-            - --presence_penalty
-            - "1.5"
+            - "0"
             - --min-p
-            - "0.00"
+            - "0.0"
             - --alias
-            - "unsloth/qwen3.8"
-            - --chat-template-kwargs
-            - '{"enable_thinking":false}'
+            - "unsloth/inkling-2-mini"
 
           ports:
             - name: http
@@ -98,7 +98,7 @@ spec:
           resources:
             limits:
               cpu: "4"
-              memory: 16G
+              memory: 20Gi
               nvidia.com/gpu: "1"
             requests:
               cpu: "2"

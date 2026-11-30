@@ -4,7 +4,7 @@
   "default_agent": "homelab",
   "agent": {
     "homelab": {
-      "model": "opencode-go/kimi-k2.7-code",
+      "model": "litellm/unsloth/inkling-2-mini",
       "description": "Main entry point for homelab operations. Orchestrates context gathering, planning, and delegates implementation to native agents.",
       "mode": "primary",
       "prompt": "{file:../agents/homelab.md}",
@@ -45,7 +45,7 @@
       }
     },
     "dependency-reviewer": {
-      "model": "litellm/unsloth/qwen-3.6",
+      "model": "litellm/unsloth/inkling-2-mini",
       "description": "Reviews Renovate dependency update PRs. Uses native explore for local context and web tools for external research.",
       "mode": "primary",
       "prompt": "{file:../agents/dependency-reviewer.md}",
@@ -77,24 +77,34 @@
       }
     },
     "general": {
-      "model": "litellm/unsloth/qwen-3.6",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     },
     "explore": {
-      "model": "litellm/unsloth/qwen-3.6",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     },
     "scout": {
-      "model": "litellm/unsloth/qwen-3.6",
+      "model": "litellm/unsloth/inkling-2-mini",
       "mode": "subagent"
     }
   },
   "compaction": {
     "auto": true,
     "prune": true,
-    "reserved": 8192
+    "reserved": 2048
   },
   "provider": {
+    "llama-cpp": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local llama.cpp",
+      "options": {
+        "baseURL": "https://llm.homelab.leehosanganson.dev/v1"
+      },
+      "models": {
+        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "output": 4096 } }
+      }
+    },
     "litellm": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM",
@@ -106,12 +116,7 @@
         "setCacheKey": true
       },
       "models": {
-        "unsloth/qwen-3.6": { "limit": { "context": 100000, "output": 16384 } },
-        "gemini/gemini-2.5-flash-lite": {},
-        "gemini/gemini-3.1-pro": {},
-        "openrouter/openrouter/free": {},
-        "gemini/gemini-3.1-flash-preview": {},
-        "gemini/gemini-3-flash-preview": {}
+        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "output": 4096 } }
       }
     },
     "opencode-go": {

@@ -14,8 +14,6 @@ spec:
       labels:
         app: prowlarr
     spec:
-      nodeSelector:
-        stack.arr: "arr-1"
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -23,7 +21,7 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: prowlarr
-          image: linuxserver/prowlarr:2.5.2@sha256:1295cff29d10b486c0d8324d1559a552140a5932bf8b3d87e398654414f63f92
+          image: linuxserver/prowlarr:3.1.0@sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48
           ports:
             - containerPort: 9696
               name: http

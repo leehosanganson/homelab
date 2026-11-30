@@ -6,14 +6,20 @@ on:
     branches:
       - main
     paths:
+      - ".github/workflows/flux-validate.yml"
       - "kubernetes/**"
       - "fluxcd/clusters/**"
+      - "scripts/k3s-cilium-acceptance.sh"
+      - "scripts/tests/test_k3s_cilium_acceptance.sh"
   push:
     branches:
       - main
     paths:
+      - ".github/workflows/flux-validate.yml"
       - "kubernetes/**"
       - "fluxcd/clusters/**"
+      - "scripts/k3s-cilium-acceptance.sh"
+      - "scripts/tests/test_k3s_cilium_acceptance.sh"
 
 permissions:
   contents: read
@@ -22,6 +28,7 @@ env:
   # Pin versions for reproducible CI. Bump these periodically.
   KUSTOMIZE_VERSION: "5.8.1"
   KUBECONFORM_VERSION: "0.7.0"
+  YQ_VERSION: "4.54.1"
   # CRDs that are not yet in the upstream CRDs-catalog are skipped rather than failing.
   KUBECONFORM_SKIP: "CustomResourceDefinition"
   KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
@@ -47,8 +54,17 @@ jobs:
             tar -xz -C "$HOME/.local/bin" kubeconform
           chmod +x "$HOME/.local/bin/kubeconform"
 
+          curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64.tar.gz" | \
+            tar -xz -C "$HOME/.local/bin" ./yq_linux_amd64
+          mv "$HOME/.local/bin/yq_linux_amd64" "$HOME/.local/bin/yq"
+          chmod +x "$HOME/.local/bin/yq"
+
           kustomize version
           kubeconform -v
+          yq --version
+
+      - name: Test on-demand Cilium acceptance runner
+        run: bash scripts/tests/test_k3s_cilium_acceptance.sh
 
       - name: Lint kustomization files
         run: |
@@ -68,6 +84,8 @@ jobs:
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/overlays/production -o /tmp/bundle/apps-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
+          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | .policyEnforcementMode == "default"' /tmp/bundle/infra-prod.yaml
 
       - name: Validate rendered manifests with kubeconform
         run: |
@@ -80,7 +98,7 @@ jobs:
           # ObjectStore, ClusterIssuer, ClusterSecretStore, GitRepository,
           # HelmRepository, VolumeSnapshotClass, Middleware, Schedule, Backup, etc.)
           # are validated against schemas from datreeio/CRDs-catalog.
-          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml; do
+          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml /tmp/bundle/cilium-acceptance.yaml; do
             echo "Validating $f ..."
             kubeconform -strict -summary \
               -schema-location default \

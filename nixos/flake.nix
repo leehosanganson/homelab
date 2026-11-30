@@ -20,7 +20,7 @@
       flake = false;
     };
 
-    hermes-agent.url = "github:NousResearch/hermes-agent";
+    hermes-agent.url = "github:NousResearch/hermes-agent/v2026.9.24";
   };
 
   outputs = { nixpkgs, disko, nixos-anywhere, sops-nix, sops-secrets, hermes-agent, ... }@inputs: {
@@ -56,16 +56,6 @@
       ];
     };
 
-    nixosConfigurations.opencode-1 = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      specialArgs = { inherit inputs; inherit sops-secrets; };
-      modules = [
-        ./hosts/opencode-1
-        disko.nixosModules.disko
-        sops-nix.nixosModules.sops
-      ];
-    };
-
     nixosConfigurations.pihole-1 = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs; inherit sops-secrets; };
@@ -81,6 +71,46 @@
       specialArgs = { inherit inputs; inherit sops-secrets; };
       modules = [
         ./hosts/pihole-2
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+
+    nixosConfigurations.technitium-1 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/technitium-1
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+
+    nixosConfigurations.technitium-2 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/technitium-2
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+
+    nixosConfigurations.k3s-ctrl-01 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/k3s-ctrl-01
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+
+    nixosConfigurations.k3s-ctrl-02 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/k3s-ctrl-02
         disko.nixosModules.disko
         sops-nix.nixosModules.sops
       ];
@@ -115,6 +145,26 @@
         sops-nix.nixosModules.sops
       ];
     };
+
+    nixosConfigurations.k3s-work-03 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/k3s-work-03
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+    nixosConfigurations.k3s-work-04 = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; inherit sops-secrets; };
+      modules = [
+        ./hosts/k3s-work-04
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+      ];
+    };
+
     # Matter-server configuration using matterjs-server (matter.js-based implementation)
     # Replaced python-matter-server which was archived and EOL.
     nixosConfigurations.matter-server = nixpkgs.lib.nixosSystem {

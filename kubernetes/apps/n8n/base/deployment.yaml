@@ -16,13 +16,13 @@ spec:
     spec:
       initContainers:
         - name: volume-permissions
-          image: busybox:1.38@sha256:dc2d74b28e4cf8984fa52af1f39bc7c3d9c73760b41a74d629f5d11b1ab28616
+          image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
           command: ["sh", "-c", "chown 1000:1000 /data"]
           volumeMounts:
             - name: n8n-pvc
               mountPath: /data
       containers:
-        - image: n8nio/n8n:2.37.1@sha256:303088e67eb9b545253de11d7ad8a1074e781abe018565fe6fccb05278371178
+        - image: n8nio/n8n:3.3.0@sha256:e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e
           name: n8n
           ports:
             - containerPort: 5678
@@ -48,8 +48,10 @@ spec:
             - name: N8N_RUNNERS_MODE
               value: internal
           resources:
+            requests:
+              memory: 512Mi
             limits:
-              memory: 4G
+              memory: 896Mi
           volumeMounts:
             - mountPath: /home/node/.n8n
               name: n8n-pvc

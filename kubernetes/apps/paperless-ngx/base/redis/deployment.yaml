@@ -25,7 +25,7 @@ spec:
             claimName: broker-pvc
       containers:
         - name: broker
-          image: redis:latest@sha256:691577adaf11927f4bb8871d40a5dd69a5c300d4453b742e8f6383c3e6e8d2e1
+          image: redis:latest@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
           ports:
             - containerPort: 6379
               protocol: TCP

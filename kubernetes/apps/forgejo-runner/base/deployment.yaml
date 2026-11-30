@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   name: forgejo-runner
 spec:
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -13,97 +14,50 @@ spec:
       labels:
         app: forgejo-runner
     spec:
+      automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
-      initContainers:
-        - name: register
-          image: code.forgejo.org/forgejo/runner:13.0.0
-          command:
-            - /bin/sh
-            - -c
-            - |
-              forgejo-runner register --no-interactive \
-                --instance "https://git.leehosanganson.dev" \
-                --token "$REG_TOKEN" \
-                --name "runner-${HOSTNAME:0:12}" \
-                --labels "ubuntu-latest:docker://node:20-bookworm" || exit 0
-          env:
-            - name: REG_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: forgejo-runner-reg
-                  key: token
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          volumeMounts:
-            - name: data
-              mountPath: /data
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: runner
           image: code.forgejo.org/forgejo/runner:13.0.0
-          command:
-            - forgejo-runner
-          args:
-            - daemon
-            - --config
-            - /data/config.yaml
-          resources:
-            requests:
-              cpu: 250m
-              memory: 256Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
+          command: [forgejo-runner]
+          args: [daemon, --config, /etc/runner/config.yaml]
+          workingDir: /data
+          envFrom:
+            - configMapRef:
+                name: forgejo-runner-env
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
-              drop:
-                - ALL
-          volumeMounts:
-            - name: data
-              mountPath: /data
-            - name: certs
-              mountPath: /certs
-            - name: runner-config
-              mountPath: /data/config.yaml
-              subPath: config.yaml
-        - name: docker
-          image: docker:28.4-dind
-          command:
-            - dockerd-entrypoint.sh
-          env:
-            - name: DOCKER_TLS_CERTDIR
-              value: /certs
+              drop: [ALL]
           resources:
             requests:
-              cpu: 500m
-              memory: 512Mi
+              cpu: 100m
+              memory: 128Mi
             limits:
-              cpu: "2"
-              memory: 2Gi
-          securityContext:
-            privileged: true
+              memory: 1Gi
           volumeMounts:
-            - name: certs
-              mountPath: /certs
-            - name: dind-data
-              mountPath: /var/lib/docker
+            - {name: state, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: config, mountPath: /etc/runner, readOnly: true}
+            - {name: registration, mountPath: /etc/runner-auth, readOnly: true}
       volumes:
-        - name: data
-          emptyDir: {}
-        - name: certs
-          emptyDir: {}
-        - name: dind-data
-          emptyDir: {}
-        - name: runner-config
+        - name: state
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: config
           configMap:
             name: forgejo-runner-config
+        - name: registration
+          secret:
+            secretName: forgejo-runner-registration
+            defaultMode: 0440

@@ -72,7 +72,6 @@ The entire homelab is provisioned and configured using a fully declarative IaC a
 | :--------------------------------------------------------------------------------------------------------: | ------------------------------------------------------ | ---------------------------------------------------------- |
 |           <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/llama-cpp.png" height="32" />            | [llama.cpp](https://github.com/ggerganov/llama2.cpp)   | LLM Inferencing Engine                                     |
 |     <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/litlellm.png" height="32" />     | [LiteLLM](https://github.com/BerriAI/litellm)          | LLM Gateway for local LLM servers & other cloud providers. |
-| <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/opencode.png" height="32" /> | [OpenCode](https://opencode.ai/docs/web/)              | Browser-based remote coding agent server                   |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/open-webui-light.png" height="32" /> | [Open WebUI](https://github.com/open-webui/open-webui) | Frontend Chat interface connected to LiteLLM               |
 |               <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/searxng.png" height="32" />                | [SearXNG](https://github.com/searxng/searxng)          | Privacy-respecting metasearch engine for AI web search     |
 
@@ -90,7 +89,6 @@ The entire homelab is provisioned and configured using a fully declarative IaC a
 |        <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/postgres.png" height="32" />        | [CloudNativePG](https://github.com/cloudnative-pg/cloudnative-pg) | PostgreSQL DB Cluster for other applications          |
 |               <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/synology.png" height="32" />               | [Synology NAS](https://www.synology.com/)                         | File server & CSI Persistent Volume Provisioner       |
 |   <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/harbor.svg" alt="Harbor" height="32"/>   | [Harbor](https://github.com/goharbor/harbor)                      | Private container registry                            |
-|  <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/rancher.svg" alt="Rancher" height="32"/>  | [Rancher](https://github.com/rancher/rancher)                     | Kubernetes management platform                        |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/renovate.svg" alt="Renovate" height="32"/> | [Renovate](https://github.com/renovatebot/renovate)               | Automated dependency update bot                       |
 |   <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/velero.svg" alt="Velero" height="32"/>   | [Velero](https://github.com/vmware-tanzu/velero)                  | Backup & disaster recovery for Kubernetes             |
 

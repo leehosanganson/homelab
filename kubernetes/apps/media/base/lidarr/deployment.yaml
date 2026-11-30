@@ -14,8 +14,6 @@ spec:
       labels:
         app: lidarr
     spec:
-      nodeSelector:
-        stack.arr: "arr-1"
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -23,7 +21,7 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: lidarr
-          image: linuxserver/lidarr:nightly@sha256:183457a06298d97b65e10c013033a022466699ed1251b7e69f492522ae2a6615
+          image: linuxserver/lidarr:nightly@sha256:5618a549ba6ef21318d24f869764fa58f51629b063a1a1ebf11cf8f32d1f5b8a
           ports:
             - containerPort: 8686
               name: http

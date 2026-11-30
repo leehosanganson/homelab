@@ -5,7 +5,11 @@ metadata:
   labels:
     db: life-in-the-uk-quiz-db
 spec:
-  instances: 2
+  enablePDB: false # Temporary for kernel maintenance; restore after rollout.
+  instances: 1
+  resources:
+    requests:
+      memory: 128Mi
   storage:
     storageClass: synology-retain
     size: 3Gi

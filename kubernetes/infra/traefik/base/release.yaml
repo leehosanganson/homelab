@@ -7,11 +7,15 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: 41.3.0
+      version: 43.0.0
       sourceRef:
         kind: HelmRepository
         name: traefik
         namespace: flux-system
+  install:
+    crds: Create
+  upgrade:
+    crds: CreateReplace
   valuesFrom:
     - kind: ConfigMap
       name: traefik-values

@@ -26,7 +26,7 @@ spec:
             value: "1"
       containers:
         - name: qbittorrent
-          image: linuxserver/qbittorrent:5.2.3@sha256:304b19cf94bf4fda534e0b086cab9c5f1a9e139a8180c05c0ad7d2ba1526fa99
+          image: linuxserver/qbittorrent:5.3.1@sha256:1fa2f9692501f27ce51c4fffd771d63ec38f1163cb648941c324344b7c5a3915
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
@@ -58,6 +58,9 @@ spec:
             capabilities:
               add:
                 - NET_ADMIN
+          volumeMounts:
+            - name: tun
+              mountPath: /dev/net/tun
           envFrom:
             - configMapRef:
                 name: gluetun-config
@@ -70,7 +73,7 @@ spec:
                   name: gluetun-secrets
                   key: WIREGUARD_PRIVATE_KEY
         - name: slskd
-          image: slskd/slskd:0.26.0@sha256:ecd4026d4f8fb504e2cc55323efa2c1f5b56d20d3686b018249cc36b48ea17a6
+          image: slskd/slskd:0.26.2@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
@@ -115,3 +118,7 @@ spec:
         - name: slskd-app
           emptyDir:
             sizeLimit: 1Gi
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice

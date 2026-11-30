@@ -1,3 +1,13 @@
+image:
+  rootless: true
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
 gitea:
   additionalConfigFromEnvs:
     - name: FORGEJO__DATABASE__PASSWD
@@ -16,30 +26,19 @@ gitea:
       HOST: forgejo-db-rw:5432
       NAME: forgejo
     server:
-      ROOT_URL: https://git.leehosanganson.dev
-      DOMAIN: git.leehosanganson.dev
-      SSH_DOMAIN: git.leehosanganson.dev
-      SSH_PORT: 2222
-      SSH_LISTEN_PORT: 2222
-
-service:
-  ssh:
-    port: 2222
+      ROOT_URL: http://localhost:3000/
+      DISABLE_SSH: true
+      START_SSH_SERVER: false
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+    repository:
+      FORCE_PRIVATE: true
+    actions:
+      ENABLED: true
 
 ingress:
-  enabled: true
-  className: traefik
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-cloudflare
-  hosts:
-    - host: git.leehosanganson.dev
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: forgejo-tls
-      hosts:
-        - git.leehosanganson.dev
+  enabled: false
 
 persistence:
   enabled: true

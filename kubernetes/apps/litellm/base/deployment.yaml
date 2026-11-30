@@ -14,17 +14,27 @@ spec:
     spec:
       containers:
         - name: litellm
-          image: ghcr.io/berriai/litellm:main-v1.83.10-stable@sha256:6c82d338a60e7b273ae46bf1d8db814d2856ae010f96c44eeadde574d3893f76
+          image: ghcr.io/berriai/litellm:1.111.0@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46
           ports:
             - containerPort: 4000
+            - containerPort: 4001
           args:
             - --config
             - /app/config.yaml
+            - --prometheus_metrics_port
+            - "4001"
           volumeMounts:
             - name: litellm-config-volume
               mountPath: /app/config.yaml
               subPath: config.yaml
               readOnly: true
+            - name: prometheus-multiproc
+              mountPath: /tmp/prometheus-multiproc
+            - name: chatgpt-tokens
+              mountPath: /tokens/chatgpt
+          envFrom:
+            - configMapRef:
+                name: litellm-env
           env:
             - name: LITELLM_MASTER_KEY
               valueFrom:
@@ -45,12 +55,14 @@ spec:
               value: "True"
           resources:
             requests:
-              memory: 512Mi
-              cpu: 100m
-            limits:
-              memory: "2Gi"
-              cpu: "2000m"
+              memory: 2Gi
+              cpu: 4000m
       volumes:
         - name: litellm-config-volume
           configMap:
             name: litellm-config
+        - name: prometheus-multiproc
+          emptyDir: {}
+        - name: chatgpt-tokens
+          persistentVolumeClaim:
+            claimName: litellm-chatgpt-tokens-pvc

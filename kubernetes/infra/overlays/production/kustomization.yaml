@@ -1,17 +1,20 @@
 resources:
   - ../../helm
+  - ../../cilium/overlays/production/release
   - ../../cloudflare/overlays/default
   - ../../cert-manager/overlays/default
+  - ../../cloudnativepg/overlays/production
   - ../../traefik/overlays/default
-  - ../../rancher/overlays/default
   - ../../synology-csi/overlays/default
+  - ../../nfs-csi/overlays/production
   - ../../velero/overlays/default
   - ../../external-secrets/overlays/default
+  - ../../authentik/overlays/default
   - ../../gpu-operator/overlays/default
   - ../../harbor/overlays/default
   - ../../metrics-server/overlays/default
   - ../../renovate/overlays/default
-  - ../../keda/overlays/default
+  - ../../hermes-agent/overlays/default
 
 labels:
   - includeSelectors: false

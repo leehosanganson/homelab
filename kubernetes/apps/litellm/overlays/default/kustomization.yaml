@@ -3,6 +3,16 @@ namespace: llm
 resources:
   - ../../base
   - secrets.yaml
-  - config.yaml
   - backup-store.yaml
   - backup-schedule.yaml
+
+configMapGenerator:
+  - name: litellm-config
+    files:
+      - config.yaml
+  - name: litellm-env
+    envs:
+      - config.env
+
+generatorOptions:
+  disableNameSuffixHash: true

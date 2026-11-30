@@ -6,6 +6,8 @@
 let
   cfg = config.homelab.k3s;
   isServer = cfg.role == "server";
+  nodeIPs = import ./k3s-node-ips.nix;
+  peerIPs = lib.filter (ip: ip != nodeIPs.${config.networking.hostName}) (lib.attrValues nodeIPs);
 
   # Wrapper for the Synology CSI node plugin's `chroot /host env iscsiadm ...`
   # invocations. synology-csi v1.2.1's parseSessions() does an unguarded
@@ -35,7 +37,7 @@ in
 
     role = lib.mkOption {
       type = lib.types.enum [ "server" "agent" ];
-      description = "k3s node role: control-plane 'server' or 'agent' (worker).";
+      description = "k3s node role: control-plane 'server' or worker (agent).";
     };
 
     serverAddr = lib.mkOption {
@@ -60,12 +62,27 @@ in
     # security.lockKernelModules (hardening module) disables runtime loading.
     boot.kernelModules = [
       "overlay" # containerd overlayfs snapshotter
+      "tun" # userspace WireGuard VPNs (e.g. Gluetun)
       "vxlan" # flannel VXLAN CNI backend
+      "geneve" # Cilium migration overlay; load before hardening locks runtime module loading
+      "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
       "veth" # flannel CNI pod<->bridge veth pairs
       "bridge" # CNI bridge
       "br_netfilter" # iptables/bridge filter for kube-proxy
       "nf_conntrack" # connection tracking
       "nf_nat" # NAT for kube-proxy
+      # K3s's embedded kube-router network policy controller uses ipsets,
+      # iptables extensions, and native nftables expressions for limit, NFLOG,
+      # and physdev rules. Load these before hardening locks runtime module loading.
+      "ip_set" # ipset netlink protocol
+      "ip_set_hash_ip" # pod IP sets
+      "ip_set_hash_net" # IP block sets
+      "xt_set" # iptables ipset matches
+      "xt_limit" # kube-router rate-limit match for the iptables-legacy backend
+      "xt_NFLOG" # kube-router logging target for the iptables-legacy backend
+      "xt_physdev" # kube-router bridge/physdev matches
+      "nft_limit" # iptables-nft translates -m limit to the native nft limit expression
+      "nft_log" # iptables-nft translates -j NFLOG to the native nft log expression
       # netfilter/iptables extension modules the flannel CNI plugins need
       # (portmap/-m comment, MASQUERADE, addrtype, MARK).
       "xt_comment" # CNI portmap plugin -m comment
@@ -76,6 +93,9 @@ in
       "xt_mark" # CNI MARK rules
       "nft_chain_nat" # registers nat table chains (PREROUTING/POSTROUTING) for iptables-nft/DNAT
       "xt_nat" # DNAT/SNAT target for iptables-nft compat (CNI portmap)
+      "xt_CT" # Cilium iptables-based masquerading connection-tracking target
+      "xt_socket" # Cilium transparent proxy iptables -m socket --transparent match
+      "xt_TPROXY" # Cilium DNS proxy transparent-proxy iptables target
       "ipt_REJECT" # REJECT target (IPv4) used by kube-proxy KUBE rules (ClusterIP reachability)
       "ip6t_REJECT" # REJECT target (IPv6) — token/parity module required if IPv6 is enabled
       "ip_tables" # IPv4 rule infrastructure (legacy iptables compat for CNI)
@@ -90,13 +110,43 @@ in
       "xfs"
       # btrfs checksums need crc32c via the crypto API at mount time; runtime
       # module loading is locked by hardening, so it must load at boot.
+      "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
+      "nfnetlink" # Cilium's netlink handle opens NETLINK_NETFILTER in route/reconciler
+      "cls_bpf" # Cilium eBPF TC classifier
+      "sch_ingress" # Cilium eBPF TC ingress qdisc
+      "iptable_filter"
+      "iptable_nat"
+      "iptable_mangle"
+      "iptable_raw"
+      "ip6table_filter"
+      "ip6table_nat"
+      "ip6table_mangle"
+      "ip6table_raw"
       "crc32c_cryptoapi"
     ];
+
+    zramSwap.enable = false;
+
+    services.earlyoom = {
+      enable = true;
+      freeMemThreshold = 5;
+      extraArgs = [ "--avoid" "^(k3s|systemd|sshd|containerd)$" ];
+    };
 
     # k3s needs the cluster token for joins (server<->server and agent<->server).
     services.k3s = {
       enable = true;
-      inherit (cfg) role serverAddr extraFlags;
+      inherit (cfg) role serverAddr;
+      extraFlags = cfg.extraFlags ++ [
+        "--kubelet-arg=system-reserved=cpu=500m,memory=768Mi"
+        "--kubelet-arg=kube-reserved=cpu=250m,memory=512Mi"
+        "--kubelet-arg=eviction-soft=memory.available<600Mi"
+        "--kubelet-arg=eviction-soft-grace-period=memory.available=30s"
+      ] ++ [
+        "--kubelet-arg=eviction-hard=memory.available<400Mi,nodefs.available<10%,imagefs.available<15%,nodefs.inodesFree<5%,imagefs.inodesFree<5%"
+      ] ++ lib.optionals isServer [
+        "--kube-apiserver-arg=enable-aggregator-routing=true"
+      ];
       disable = lib.optionals isServer [
         # Will be managed by FluxCD
         "metrics-server"
@@ -105,21 +155,28 @@ in
       tokenFile = config.sops.secrets."k3s-token".path;
     };
 
-    # kubelet mounts in-tree NFS PVs (spec.nfs) by running `mount -t nfs` on the
-    # host, and util-linux resolves the type-specific helper (mount.nfs) from the
-    # k3s unit's PATH. Upstream defaults the k3s unit PATH to only the (usually
-    # unset) zfs package, so the FHS sbin dirs where tmpfiles places mount.nfs
-    # (/sbin, /usr/sbin) are omitted and the helper is never found. The systemd
-    # `path` option appends `/bin` and `/sbin` to each entry, so the entries "/"
-    # and "/usr" here resolve to /bin:/sbin and /usr/bin:/usr/sbin respectively,
-    # injecting exactly those helper directories into the unit's
-    # Environment=PATH=.... Because this changes the unit's Environment=PATH=...,
-    # a later `nixos-rebuild switch` restarts k3s, so the fix activates without
-    # a manual `systemctl restart k3s`.
+    # kubelet mounts in-tree NFS PVs (spec.nfs, e.g. media-pv / qbit-download) by running `mount -t nfs` on the host, and util-linux resolves the type-specific helper (mount.nfs) from the k3s unit's PATH. Upstream defaults the k3s unit PATH to only the (usually unset) zfs package, so the FHS sbin dirs where tmpfiles places mount.nfs (/sbin, /usr/sbin) are omitted and the helper is never found. The systemd `path` option appends `/bin` and `/sbin` to each entry, so the entries "/" and "/usr" here resolve to /bin:/sbin and /usr/bin:/usr/sbin respectively, injecting exactly those helper directories into the unit's Environment=PATH=.... Because this changes the unit's Environment=PATH=..., a later `nixos-rebuild switch` restarts k3s, so the fix activates without a manual `systemctl restart k3s`.
     systemd.services.k3s.path = [
       "/"
       "/usr"
     ];
+
+    # NFD bind-mounts /lib, but NixOS's modules/<kernel> entry is an absolute
+    # symlink into /nix/store. That target is not mounted in the NFD container.
+    # Copy only modules.builtin into a small runtime tree before K3s starts.
+    systemd.services.nfd-kernel-modules = {
+      description = "Expose the running kernel builtin-module list to NFD";
+      wantedBy = [ "k3s.service" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
+      before = [ "k3s.service" ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        kernel="$(uname -r)"
+        source="/run/booted-system/kernel-modules/lib/modules/$kernel/modules.builtin"
+        target="/run/nfd-kernel-modules/modules/$kernel/modules.builtin"
+        ${pkgs.coreutils}/bin/install -D -m 0444 "$source" "$target"
+      '';
+    };
 
     # Synology CSI (iSCSI) attaches need a host-side iscsid + config. The
     # nixpkgs openiscsi module also pulls "iscsi_tcp" into boot.kernelModules
@@ -149,6 +206,11 @@ in
     # NixOS. Expose the wrapped iscsiadm there via symlinks into the Nix store.
     # mount.nfs is exposed the same way for kubelet's in-tree NFS mounts.
     systemd.tmpfiles.rules = [
+      # NFD bind-mounts /lib to inspect /lib/modules/<kernel>/modules.builtin.
+      # Point /lib at the small runtime copy prepared by nfd-kernel-modules;
+      # the full Nix store module tree contains an absolute symlink unavailable
+      # inside NFD's container.
+      "L+ /lib - - - - /run/nfd-kernel-modules"
       "L+ /usr/sbin/iscsiadm - - - - ${iscsiadmWrapper}/bin/iscsiadm"
       "L+ /sbin/iscsiadm - - - - ${iscsiadmWrapper}/bin/iscsiadm"
       "L+ /sbin/mount.nfs - - - - ${pkgs.nfs-utils}/bin/mount.nfs"
@@ -174,7 +236,16 @@ in
         ++ (lib.optionals isServer [ 2379 2380 ]) # etcd client/peer (server)
         ++ [ 10250 ] # kubelet port required by the metrics server (all nodes must be reachable)
         ++ [ 9100 ]; # node-exporter: Prometheus host scrape (hostNetwork)
-      allowedUDPPorts = [ 8472 ]; # Flannel VXLAN overlay (the existing cluster's CNI backend; k3s default)
+      allowedUDPPorts = [
+        8472 # Flannel VXLAN overlay (the existing cluster's CNI backend; k3s default)
+      ];
+      # Keep Geneve limited to cluster nodes instead of opening UDP 6081 to the LAN.
+      extraCommands = lib.concatMapStringsSep "\n"
+        (peer: ''
+          iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
+          iptables -w -A nixos-fw -p tcp --dport 4240 -s ${peer} -j nixos-fw-accept
+        '')
+        peerIPs;
     };
   };
 }

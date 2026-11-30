@@ -5,9 +5,13 @@ metadata:
   labels:
     db: litellm-db
 spec:
+  enablePDB: false # Temporary for kernel maintenance; restore after rollout.
   instances: 2
+  resources:
+    requests:
+      memory: 192Mi
   storage:
-    size: 3Gi
+    size: 10Gi
   monitoring:
     enablePodMonitor: true
   plugins:

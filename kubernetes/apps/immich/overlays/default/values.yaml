@@ -3,7 +3,8 @@ controllers:
     containers:
       main:
         image:
-          tag: v2.7.5
+          repository: ghcr.io/immich-app/immich-server
+          tag: v3.3.3
         env:
           DB_DATABASE_NAME: immich
           DB_HOSTNAME: immich-db-rw
@@ -35,6 +36,15 @@ valkey:
 
 server:
   enabled: true
+  controllers:
+    main:
+      containers:
+        main:
+          resources:
+            requests:
+              memory: 768Mi
+            limits:
+              memory: 1.5Gi
   ingress:
     main:
       enabled: true
@@ -53,6 +63,9 @@ server:
 
 machine-learning:
   enabled: true
+  controllers:
+    main:
+      strategy: Recreate
   persistence:
     cache:
       enabled: true

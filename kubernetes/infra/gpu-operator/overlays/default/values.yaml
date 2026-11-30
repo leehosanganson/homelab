@@ -1,3 +1,62 @@
+operator:
+  nodeSelector:
+    kubernetes.io/os: linux
+    kubernetes.io/hostname: k3s-gpu-01
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Equal
+      value: ""
+      effect: NoSchedule
+    - key: gpu
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+
+daemonsets:
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+    - key: gpu
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+
+node-feature-discovery:
+  master:
+    nodeSelector:
+      kubernetes.io/hostname: k3s-gpu-01
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Equal
+        value: ""
+        effect: NoSchedule
+      - key: gpu
+        operator: Equal
+        value: "true"
+        effect: NoSchedule
+  worker:
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Equal
+        value: ""
+        effect: NoSchedule
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+      - key: gpu
+        operator: Equal
+        value: "true"
+        effect: NoSchedule
+    config:
+      core:
+        # Some nodes expose incomplete DMI board identity. NFD logs
+        # every missing field as an error, so disable this source. This also
+        # removes NFD's system.os_release labels; Kubernetes OS labels remain.
+        featureSources:
+          - all
+          - -system
+
 toolkit:
   env:
     - name: CONTAINERD_CONFIG
@@ -13,4 +72,4 @@ validator:
   version: "v26.3.3"
 
 driver:
-  version: "575.57.08"
+  version: "580.173.02"

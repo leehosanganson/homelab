@@ -6,6 +6,11 @@ spec:
   selector:
     app: litellm
   ports:
-    - protocol: TCP
+    - name: http
+      protocol: TCP
       port: 4000
       targetPort: 4000
+    - name: metrics
+      protocol: TCP
+      port: 4001
+      targetPort: 4001
