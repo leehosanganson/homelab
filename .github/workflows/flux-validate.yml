@@ -28,6 +28,7 @@ env:
   # Pin versions for reproducible CI. Bump these periodically.
   KUSTOMIZE_VERSION: "5.8.1"
   KUBECONFORM_VERSION: "0.7.0"
+  YQ_VERSION: "4.54.1"
   # CRDs that are not yet in the upstream CRDs-catalog are skipped rather than failing.
   KUBECONFORM_SKIP: "CustomResourceDefinition"
   KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
@@ -53,8 +54,14 @@ jobs:
             tar -xz -C "$HOME/.local/bin" kubeconform
           chmod +x "$HOME/.local/bin/kubeconform"
 
+          curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64.tar.gz" | \
+            tar -xz -C "$HOME/.local/bin" ./yq_linux_amd64
+          mv "$HOME/.local/bin/yq_linux_amd64" "$HOME/.local/bin/yq"
+          chmod +x "$HOME/.local/bin/yq"
+
           kustomize version
           kubeconform -v
+          yq --version
 
       - name: Test on-demand Cilium acceptance runner
         run: bash scripts/tests/test_k3s_cilium_acceptance.sh
@@ -78,6 +85,7 @@ jobs:
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
+          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | .policyEnforcementMode == "default"' /tmp/bundle/infra-prod.yaml
 
       - name: Validate rendered manifests with kubeconform
         run: |

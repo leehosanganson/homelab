@@ -31,8 +31,9 @@ operator:
   unmanagedPodWatcher:
     restart: false
 
-# The existing K3s NetworkPolicy provider stays in use during migration.
-policyEnforcementMode: never
+# Enforce Kubernetes NetworkPolicies on endpoints selected by policy. K3s's
+# embedded controller remains configured until a separate reviewed cleanup.
+policyEnforcementMode: default
 bpf:
   hostLegacyRouting: true
 
