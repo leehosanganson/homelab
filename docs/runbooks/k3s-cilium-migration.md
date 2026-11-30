@@ -111,6 +111,8 @@ Do not remove Cilium from the whole cluster, delete policy chains, use `k3s-kill
 - No drain bypasses a PDB, and every reboot is limited to one node at a time.
 - A failed canary can be returned to a Ready Flannel node using only the reviewed rollback steps.
 
+For repeatable allowed DNS, ClusterIP, and direct Pod-IP checks using temporary resources, see [Run the on-demand Cilium acceptance checks](k3s-cilium-acceptance-tests.md). These checks do not validate NetworkPolicy denials or replace the migration-specific acceptance gates above.
+
 ## Official references
 
 - [K3s basic network options](https://docs.k3s.io/networking/basic-network-options)
