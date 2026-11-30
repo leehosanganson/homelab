@@ -44,4 +44,5 @@ ingress:
 
 persistence:
   enabled: true
+  create: false
   claimName: forgejo-pvc
