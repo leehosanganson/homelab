@@ -32,7 +32,7 @@ spec:
             - mountPath: /app/data
               name: termix-pvc
         - name: guacd
-          image: guacamole/guacd:latest@sha256:6a82369e5d368d8beff62bd08cb19b63470762de518b854b4feeb0f056245624
+          image: guacamole/guacd:latest@sha256:24f579e653e439cc36a329cbd26f1fc53d1f827af6f85ece8fe07cea0180b616
           ports:
             - containerPort: 4822
           resources:
