@@ -9,6 +9,10 @@ let
   nodeIPs = import ./k3s-node-ips.nix;
   peerIPs = lib.filter (ip: ip != nodeIPs.${config.networking.hostName}) (lib.attrValues nodeIPs);
 
+  # kube-router can ACCEPT local probes before CILIUM_OUTPUT marks their identity.
+  # Match Cilium's exclusions; mark only traffic routed through its host device.
+  ciliumHostMarkRule = "OUTPUT -o cilium_host -m mark ! --mark 0xd00/0xf00 -m mark ! --mark 0xe00/0xf00 -m mark ! --mark 0x400/0xf00 -m mark ! --mark 0xa00/0xe00 -m mark ! --mark 0x800/0xe00 -m comment --comment 'homelab: preserve Cilium host identity before kube-router' -j MARK --set-xmark 0xc00/0xf00";
+
   # Wrapper for the Synology CSI node plugin's `chroot /host env iscsiadm ...`
   # invocations. synology-csi v1.2.1's parseSessions() does an unguarded
   # `strings.Split(e[3], ":")[1]` on each line of `iscsiadm -m session` output,
@@ -240,12 +244,18 @@ in
         8472 # Flannel VXLAN overlay (the existing cluster's CNI backend; k3s default)
       ];
       # Keep Geneve limited to cluster nodes instead of opening UDP 6081 to the LAN.
-      extraCommands = lib.concatMapStringsSep "\n"
+      extraCommands = ''
+        iptables -w -t mangle -C ${ciliumHostMarkRule} 2>/dev/null ||
+        iptables -w -t mangle -A ${ciliumHostMarkRule}
+      '' + lib.concatMapStringsSep "\n"
         (peer: ''
           iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
           iptables -w -A nixos-fw -p tcp --dport 4240 -s ${peer} -j nixos-fw-accept
         '')
         peerIPs;
+      extraStopCommands = ''
+        iptables -w -t mangle -D ${ciliumHostMarkRule} 2>/dev/null || true
+      '';
     };
   };
 }

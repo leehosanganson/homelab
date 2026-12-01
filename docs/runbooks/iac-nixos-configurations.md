@@ -69,6 +69,12 @@ To pull the latest secrets revision before deploying, pass the optional flag:
 ./nixos/scripts/rebuild.sh --update-secrets <hostname> <target-ip>
 ```
 
+### Cilium host identity compatibility
+
+The shared K3s module declares an IPv4 `mangle OUTPUT` rule for traffic leaving through `cilium_host`. It applies Cilium's host mark (`0xc00/0xf00`) before the filter table, retaining Cilium's proxy, encryption, and overlay mark exclusions. This avoids a dual-provider ordering conflict: kube-router's local-node `ACCEPT` can end filter processing before `CILIUM_OUTPUT` marks the packet, so Cilium later treats the host probe as `world` and denies it. The compatibility rule does not accept traffic, change either policy engine, or affect forwarded Pod traffic. Its add/check and stop commands manage only this exact rule. Recheck the mark values against the installed Cilium version when upgrading; the exclusions follow Cilium 1.20.5's `pkg/datapath/iptables/iptables.go`.
+
+This candidate is not yet rollout-verified. Validate it locally with `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s nixos/scripts -p test_k3s_cilium_host_mark.py` and `nix flake check ./nixos --no-build --no-write-lock-file`. These checks evaluate configuration and translate the rule; they do not prove live packet delivery. Host activation still requires an approved staged rollout through `nixos/scripts/rebuild.sh`. This module covers only the NixOS nodes, not the Ubuntu GPU node. A rollout must verify ordinary unmarked node-to-Pod health requests, stable controller restart counts, source artifact downloads, Flux reconciliation, and allowed and denied application paths before proceeding. No K3s policy-chain deletion or policy-engine retirement is part of this repair.
+
 ### K3s NetworkPolicy enforcement
 
 K3s embeds kube-router's NetworkPolicy controller. On NixOS K3s nodes in this repository, `security.lockKernelModules` prevents runtime loading, so the shared K3s module must load the required ipset, iptables-extension, and nftables-expression kernel modules at boot. With the `iptables-nft` backend, kube-router rules using `-m limit` and `-j NFLOG` are translated to native nftables `limit` and `log` expressions; the `xt_limit` and `xt_NFLOG` modules alone do not provide those expressions. A Ready `NetworkPolicy` object does not prove enforcement: if the K3s log reports a network-policy controller startup or iptables sync error, treat all policies on that node as unenforced until the node configuration is corrected and verified.
