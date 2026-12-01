@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jellyseerr-environment
+data:
+  JELLYSEERR__PUID: '1000'
+  JELLYSEERR__PGID: '1000'
+  JELLYSEERR__TZ: Etc/UTC

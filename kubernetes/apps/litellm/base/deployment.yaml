@@ -52,7 +52,10 @@ spec:
                   name: litellm-secrets
                   key: db-url
             - name: STORE_MODEL_IN_DB
-              value: "True"
+              valueFrom:
+                configMapKeyRef:
+                  name: litellm-environment
+                  key: LITELLM__STORE_MODEL_IN_DB
           resources:
             requests:
               memory: 2Gi

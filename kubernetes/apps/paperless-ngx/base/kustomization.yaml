@@ -1,11 +1,6 @@
 resources:
-  - backup-schedule.yaml
-  - backup-store.yaml
-  - config.yaml
-  - db.yaml
+  - db
   - deployment.yaml
-  - ingress.yaml
-  - secrets.yaml
   - service.yaml
   - pvc.yaml
   - redis

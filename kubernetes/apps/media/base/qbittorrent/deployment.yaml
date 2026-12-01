@@ -40,13 +40,25 @@ spec:
               memory: "2Gi"
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: QBITTORRENT__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: QBITTORRENT__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: QBITTORRENT__TZ
             - name: DNS_KEEP_NAMESERVER
-              value: "off"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: QBITTORRENT__DNS_KEEP_NAMESERVER
           volumeMounts:
             - name: config
               mountPath: /config
@@ -66,7 +78,10 @@ spec:
                 name: gluetun-config
           env:
             - name: DNS_KEEP_NAMESERVER
-              value: "off"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: GLUETUN__DNS_KEEP_NAMESERVER
             - name: WIREGUARD_PRIVATE_KEY
               valueFrom:
                 secretKeyRef:
@@ -86,7 +101,10 @@ spec:
               name: p2p
           env:
             - name: SLSKD_REMOTE_CONFIGURATION
-              value: "true"
+              valueFrom:
+                configMapKeyRef:
+                  name: qbittorrent-environment
+                  key: SLSKD__SLSKD_REMOTE_CONFIGURATION
             - name: SLSKD_SLSK_USERNAME
               valueFrom:
                 secretKeyRef:

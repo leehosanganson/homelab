@@ -27,11 +27,20 @@ spec:
               name: http
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: lidarr-environment
+                  key: LIDARR__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: lidarr-environment
+                  key: LIDARR__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: lidarr-environment
+                  key: LIDARR__TZ
           resources:
             requests:
               memory: 128Mi

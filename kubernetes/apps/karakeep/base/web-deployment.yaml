@@ -22,11 +22,20 @@ spec:
             - containerPort: 3000
           env:
             - name: MEILI_ADDR
-              value: http://meilisearch:7700
+              valueFrom:
+                configMapKeyRef:
+                  name: web-environment
+                  key: WEB__MEILI_ADDR
             - name: BROWSER_WEB_URL
-              value: http://chrome:9222
+              valueFrom:
+                configMapKeyRef:
+                  name: web-environment
+                  key: WEB__BROWSER_WEB_URL
             - name: DATA_DIR
-              value: /data
+              valueFrom:
+                configMapKeyRef:
+                  name: web-environment
+                  key: WEB__DATA_DIR
           volumeMounts:
             - mountPath: /data
               name: data

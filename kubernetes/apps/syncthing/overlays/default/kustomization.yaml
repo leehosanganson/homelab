@@ -1,6 +1,8 @@
 namespace: syncthing
 
 resources:
+  - syncthing-environment.yaml
+  - ingress.yaml
   - ../../base
 
 patches:

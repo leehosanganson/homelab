@@ -1,7 +1,9 @@
 namespace: life-in-the-uk-quiz
 
 resources:
+  - ingress.yaml
+  - backend/configmap.yaml
+  - frontend/configmap.yaml
+  - db
   - ../../base
   - secrets.yaml
-  - backup-schedule.yaml
-  - backup-store.yaml

@@ -1,5 +1,7 @@
 namespace: termix
 resources:
+  - termix-environment.yaml
+  - ingress.yaml
   - ../../base
 
 patches:

@@ -21,7 +21,10 @@ spec:
             - containerPort: 8080
           env:
             - name: PORT
-              value: "8080"
+              valueFrom:
+                configMapKeyRef:
+                  name: termix-environment
+                  key: TERMIX__PORT
           resources:
             requests:
               memory: "512Mi"

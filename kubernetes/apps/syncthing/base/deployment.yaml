@@ -40,11 +40,20 @@ spec:
               protocol: UDP
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: syncthing-environment
+                  key: SYNCTHING__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: syncthing-environment
+                  key: SYNCTHING__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: syncthing-environment
+                  key: SYNCTHING__TZ
           volumeMounts:
             - name: syncthing-config
               mountPath: /config

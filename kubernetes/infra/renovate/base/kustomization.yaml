@@ -1,6 +1,5 @@
 resources:
   - cronjob.yaml
-  - secret.yaml
 
 labels:
   - pairs:

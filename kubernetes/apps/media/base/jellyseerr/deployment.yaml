@@ -27,11 +27,20 @@ spec:
               name: http
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: jellyseerr-environment
+                  key: JELLYSEERR__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: jellyseerr-environment
+                  key: JELLYSEERR__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: jellyseerr-environment
+                  key: JELLYSEERR__TZ
           resources:
             requests:
               memory: 128Mi

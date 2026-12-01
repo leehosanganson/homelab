@@ -1,5 +1,6 @@
 namespace: llm
 resources:
+  - ingress.yaml
   - ../../base
   - configmap.yaml
 

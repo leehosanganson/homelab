@@ -1,6 +1,25 @@
 namespace: media
 
 resources:
+  - lidarr-environment.yaml
+  - jellyfin-environment.yaml
+  - radarr-environment.yaml
+  - sonarr-environment.yaml
+  - jellyseerr-environment.yaml
+  - qbittorrent-environment.yaml
+  - bazarr-environment.yaml
+  - prowlarr-environment.yaml
+  - lidarr/ingress.yaml
+  - jellyfin/ingress.yaml
+  - radarr/ingress.yaml
+  - sonarr/ingress.yaml
+  - jellyseerr/ingress.yaml
+  - qbittorrent/ingress.yaml
+  - bazarr/ingress.yaml
+  - prowlarr/ingress.yaml
+  - lrcget/ingress.yaml
+  - qbittorrent/gluetun-config.yaml
+  - qbittorrent/gluetun-secrets.yaml
   - ../../base
   - secrets.yaml
 
