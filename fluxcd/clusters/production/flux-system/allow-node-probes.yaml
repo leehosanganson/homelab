@@ -1,0 +1,74 @@
+# Temporary compatibility rule: host probes arrive with Cilium's world identity.
+# These /32s are CiliumNode.spec.addresses[type=CiliumInternalIP], not Pod CIDRs.
+# Refresh after node recreation; remove after host identity handling is repaired.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-node-health-probes
+  namespace: flux-system
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - source-controller
+          - kustomize-controller
+          - helm-controller
+          - notification-controller
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.44.0.35/32
+        - ipBlock:
+            cidr: 10.44.1.48/32
+        - ipBlock:
+            cidr: 10.44.2.148/32
+        - ipBlock:
+            cidr: 10.44.3.99/32
+        - ipBlock:
+            cidr: 10.44.4.66/32
+        - ipBlock:
+            cidr: 10.44.5.151/32
+        - ipBlock:
+            cidr: 10.44.6.187/32
+        - ipBlock:
+            cidr: 10.44.7.186/32
+      ports:
+        - protocol: TCP
+          port: 9440
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-node-source-readiness
+  namespace: flux-system
+spec:
+  podSelector:
+    matchLabels:
+      app: source-controller
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.44.0.35/32
+        - ipBlock:
+            cidr: 10.44.1.48/32
+        - ipBlock:
+            cidr: 10.44.2.148/32
+        - ipBlock:
+            cidr: 10.44.3.99/32
+        - ipBlock:
+            cidr: 10.44.4.66/32
+        - ipBlock:
+            cidr: 10.44.5.151/32
+        - ipBlock:
+            cidr: 10.44.6.187/32
+        - ipBlock:
+            cidr: 10.44.7.186/32
+      ports:
+        - protocol: TCP
+          port: 9090

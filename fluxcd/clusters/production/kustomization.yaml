@@ -1,4 +1,5 @@
 resources:
+  - flux-system/allow-node-probes.yaml
   - flux-system/source-controller-cilium-bootstrap.yaml
   - apps.yaml
   - infra.yaml
