@@ -20,7 +20,8 @@ case "$args" in
     if [[ "${MOCK_NODE_NOT_READY:-0}" == 1 ]]; then
       printf '{"items":[{"metadata":{"name":"node-a"},"status":{"conditions":[{"type":"Ready","status":"False"}]}},{"metadata":{"name":"node-b"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
     else
-      printf '{"items":[{"metadata":{"name":"node-a"},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"name":"node-b"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
+      # Real node records can exceed Linux's per-argument limit due to managedFields.
+      jq -cn '("x" * 140000) as $padding | {items:[{metadata:{name:"node-a",managedFields:$padding},status:{conditions:[{type:"Ready",status:"True"}]}},{metadata:{name:"node-b"},status:{conditions:[{type:"Ready",status:"True"}]}}]}'
     fi
     ;;
   '--context test get ciliumnodes -o json')
