@@ -63,9 +63,10 @@ if ! jq -e '
 fi
 
 cilium_nodes=$("${kubectl[@]}" get ciliumnodes -o json)
-if ! jq -e --argjson nodes "$node_state" '
+node_names=$(jq -c '[.items[].metadata.name]' <<<"$node_state")
+if ! jq -e --argjson nodes "$node_names" '
   [.items[].metadata.name] as $managed |
-  all($nodes.items[]; .metadata.name as $name | $managed | index($name) != null)
+  all($nodes[]; . as $name | $managed | index($name) != null)
 ' <<<"$cilium_nodes" >/dev/null; then
   printf 'Refusing to run: every node must have a CiliumNode resource.\n' >&2
   exit 1
