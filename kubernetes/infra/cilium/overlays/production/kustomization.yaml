@@ -1,7 +1,7 @@
 namespace: kube-system
 
 resources:
-  - release.yaml
+  - ../../base
 
 configMapGenerator:
   - name: cilium-values

@@ -18,9 +18,23 @@ case "$args" in
     ;;
   "--context test get nodes -o json")
     if [[ "${MOCK_NODE_NOT_READY:-0}" == 1 ]]; then
-      printf '{"items":[{"metadata":{"name":"node-a","labels":{"io.cilium.migration/k3s-cilium":"true"}},"status":{"conditions":[{"type":"Ready","status":"False"}]}},{"metadata":{"name":"node-b","labels":{"io.cilium.migration/k3s-cilium":"true"}},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
+      printf '{"items":[{"metadata":{"name":"node-a"},"status":{"conditions":[{"type":"Ready","status":"False"}]}},{"metadata":{"name":"node-b"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
     else
-      printf '{"items":[{"metadata":{"name":"node-a","labels":{"io.cilium.migration/k3s-cilium":"true"}},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"name":"node-b","labels":{"io.cilium.migration/k3s-cilium":"true"}},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
+      printf '{"items":[{"metadata":{"name":"node-a"},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"name":"node-b"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}\n'
+    fi
+    ;;
+  '--context test get ciliumnodes -o json')
+    if [[ "${MOCK_MISSING_CILIUM_NODE:-0}" == 1 ]]; then
+      printf '%s\n' '{"items":[{"metadata":{"name":"node-a"}}]}'
+    else
+      printf '%s\n' '{"items":[{"metadata":{"name":"node-a"}},{"metadata":{"name":"node-b"}}]}'
+    fi
+    ;;
+  '--context test -n kube-system get configmap cilium-config -o json')
+    if [[ "${MOCK_POLICY_DISABLED:-0}" == 1 ]]; then
+      printf '%s\n' '{"data":{"enable-policy":"never"}}'
+    else
+      printf '%s\n' '{"data":{"enable-policy":"default"}}'
     fi
     ;;
   "--context test -n kube-system rollout status daemonset/cilium --timeout=90s")
@@ -127,8 +141,8 @@ run_case() {
   : >"$MOCK_KUBECTL_LOG"
   rm -f "$MOCK_NAMESPACE_EXISTS"
   local flags=()
-  if [[ "$name" == mini_qr_* ]]; then
-    flags+=(--verify-mini-qr)
+  if [[ "$name" != mini_qr_* ]]; then
+    flags+=(--connectivity-only)
   fi
   env "$@" "$runner" --context test "${flags[@]}" >"$tmp_dir/$name.out" 2>&1
 }
@@ -226,6 +240,14 @@ if ! grep -q 'Cleanup failed' "$tmp_dir/cleanup_failure.out"; then
   printf 'Cleanup failure case was not reported.\n' >&2
   exit 1
 fi
+
+for fault in MISSING_CILIUM_NODE POLICY_DISABLED; do
+  expect_fail "$fault" "MOCK_$fault=1"
+  if grep -q 'create namespace' "$tmp_dir/$fault/kubectl.log"; then
+    printf 'Cilium preflight created resources before refusing: %s\n' "$fault" >&2
+    exit 1
+  fi
+done
 
 expect_fail node_not_ready MOCK_NODE_NOT_READY=1
 if grep -q 'create namespace' "$tmp_dir/node_not_ready/kubectl.log"; then

@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cilium
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - kube-system
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - cilium-agent
+          - cilium-operator
+  podMetricsEndpoints:
+    - port: prometheus
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cilium
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: cilium.health
+      rules:
+        - alert: CiliumAgentRestarts
+          expr: increase(kube_pod_container_status_restarts_total{namespace="kube-system",container="cilium-agent"}[15m]) > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Cilium agent is restarting repeatedly
+            description: Check agent logs and node events for {{ $labels.pod }} before changing network settings.
+        - alert: CiliumMetricsTargetDown
+          expr: up{namespace="kube-system",pod=~"cilium-.*"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Cilium metrics target is unreachable
+            description: Check the Cilium pod and host firewall for {{ $labels.pod }}.

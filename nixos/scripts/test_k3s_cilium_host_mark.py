@@ -41,6 +41,16 @@ class CiliumHostMarkTest(unittest.TestCase):
         )
         self.assertIn("mark set", translated.stdout)
 
+    def test_metrics_access_is_limited_to_cilium_pod_traffic(self):
+        lines = [line for line in self.commands["start"].splitlines() if "9962,9963" in line]
+        self.assertEqual(len(lines), 1)
+        rule = shlex.split(lines[0])
+        self.assertEqual(rule[rule.index("-i") + 1], "cilium_host")
+        self.assertEqual(rule[rule.index("-s") + 1], "10.44.0.0/16")
+        self.assertEqual(rule[rule.index("-p") + 1], "tcp")
+        self.assertEqual(rule[rule.index("-j") + 1], "nixos-fw-accept")
+        subprocess.run(["iptables-translate", *rule[1:]], check=True, capture_output=True)
+
     def test_stop_removes_only_the_managed_rule(self):
         lines = [line for line in self.commands["stop"].splitlines() if COMMENT in line]
         self.assertEqual(len(lines), 1)

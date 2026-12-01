@@ -27,7 +27,7 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 - [runbooks/remote-browser.md](runbooks/remote-browser.md) — Remote browser profile cutover, access, and rollback
 - [runbooks/iac-terraform-opentofu-provisioning.md](runbooks/iac-terraform-opentofu-provisioning.md) — Terraform/OpenTofu provisioning of NixOS VMs on Proxmox
 - [runbooks/iac-nixos-configurations.md](runbooks/iac-nixos-configurations.md) — NixOS configurations, provisioning and rebuilding VMs
-- [runbooks/k3s-cilium-migration.md](runbooks/k3s-cilium-migration.md) — Staged production plan and readiness gates for replacing Flannel with Cilium in K3s
-- [runbooks/k3s-cilium-network-policy-enforcement.md](runbooks/k3s-cilium-network-policy-enforcement.md) — Reviewed activation, validation, and rollback procedure for Cilium NetworkPolicy enforcement after all nodes use Cilium
+- [runbooks/k3s-cilium-cleanup.md](runbooks/k3s-cilium-cleanup.md) — Remaining host cleanup, Flux retirement order, and recovery gates
+- [runbooks/k3s-cilium-acceptance-tests.md](runbooks/k3s-cilium-acceptance-tests.md) — Cross-node connectivity and allowed/denied Mini-QR checks
 - [runbooks/pve-migration-to-nixos.md](runbooks/pve-migration-to-nixos.md) — Migrating native Ubuntu PVE VMs to the NixOS IaC framework (stateless teardown/rebuild, peer-redundancy uptime; Pi-hole as the worked example)
 - [runbooks/technitium-dns-cluster.md](runbooks/technitium-dns-cluster.md) — Technitium DNS cluster bootstrap, restricted access, client resolver behavior, and recovery

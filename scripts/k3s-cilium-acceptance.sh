@@ -2,11 +2,11 @@
 set -Eeuo pipefail
 
 usage() {
-  printf 'Usage: %s --context KUBECONFIG_CONTEXT [--verify-mini-qr]\n' "${0##*/}"
+  printf 'Usage: %s --context KUBECONFIG_CONTEXT [--connectivity-only]\n' "${0##*/}"
 }
 
 context=""
-verify_mini_qr=0
+verify_mini_qr=1
 while (($#)); do
   case "$1" in
     --context)
@@ -17,8 +17,8 @@ while (($#)); do
       context="$2"
       shift 2
       ;;
-    --verify-mini-qr)
-      verify_mini_qr=1
+    --connectivity-only)
+      verify_mini_qr=0
       shift
       ;;
     --help|-h)
@@ -54,12 +54,25 @@ node_state=$("${kubectl[@]}" get nodes -o json)
 if ! jq -e '
   (.items | length > 0) and
   all(.items[];
-    .metadata.labels["io.cilium.migration/k3s-cilium"] == "true" and
     any(.status.conditions[]; .type == "Ready" and .status == "True")
   )
 ' <<<"$node_state" >/dev/null; then
-  printf 'Refusing to run: every node must be Ready and labeled for Cilium.\n' >&2
-  jq -r '.items[] | [.metadata.name, (.metadata.labels["io.cilium.migration/k3s-cilium"] // "unlabeled"), ([.status.conditions[] | select(.type == "Ready") | .status][0] // "unknown")] | @tsv' <<<"$node_state" >&2
+  printf 'Refusing to run: every node must be Ready.\n' >&2
+  jq -r '.items[] | [.metadata.name, ([.status.conditions[] | select(.type == "Ready") | .status][0] // "unknown")] | @tsv' <<<"$node_state" >&2
+  exit 1
+fi
+
+cilium_nodes=$("${kubectl[@]}" get ciliumnodes -o json)
+if ! jq -e --argjson nodes "$node_state" '
+  [.items[].metadata.name] as $managed |
+  all($nodes.items[]; .metadata.name as $name | $managed | index($name) != null)
+' <<<"$cilium_nodes" >/dev/null; then
+  printf 'Refusing to run: every node must have a CiliumNode resource.\n' >&2
+  exit 1
+fi
+policy_config=$("${kubectl[@]}" -n kube-system get configmap cilium-config -o json)
+if ! jq -e '.data["enable-policy"] == "default"' <<<"$policy_config" >/dev/null; then
+  printf 'Refusing to run: Cilium policy enforcement must be default.\n' >&2
   exit 1
 fi
 
@@ -153,7 +166,9 @@ if [[ "$pod_result" != "cilium-acceptance-ok" ]]; then
   exit 1
 fi
 printf 'PASS direct Pod IP: %s\n' "$pod_url"
-printf 'Allowed-path checks passed. No denied-traffic or NetworkPolicy enforcement tests were run.\n'
+if ((!verify_mini_qr)); then
+  printf 'Connectivity-only checks passed. NetworkPolicy denial checks were skipped.\n'
+fi
 
 if ((verify_mini_qr)); then
   client_identity() {

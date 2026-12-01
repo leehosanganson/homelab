@@ -92,7 +92,7 @@ jobs:
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
           kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
-          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | .policyEnforcementMode == "default"' /tmp/bundle/infra-prod.yaml
+          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | (.policyEnforcementMode == "default" and .cni.customConf == false and .cni.exclusive == true and .kubeProxyReplacement == false and .ipam.operator.clusterPoolIPv4PodCIDRList[0] == "10.44.0.0/16" and (.ipam.operator.clusterPoolIPv4PodCIDRList | length) == 1)' /tmp/bundle/infra-prod.yaml
 
       - name: Validate rendered manifests with kubeconform
         run: |
