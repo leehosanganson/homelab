@@ -43,6 +43,10 @@ spec:
               protocol: TCP
           securityContext:
             allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: data
               mountPath: /usr/src/paperless-ngx/data
