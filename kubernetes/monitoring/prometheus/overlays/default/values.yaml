@@ -40,7 +40,7 @@ alertmanager:
         - receiver: homelab-email
           matchers:
             - severity = "warning"
-            - alertname =~ "KubeNodeNotReady|KubeNodeUnreachable|KubePodCrashLooping|KubePodNotReady|KubeDeploymentGenerationMismatch|KubeDeploymentReplicasMismatch|KubeDeploymentRolloutStuck|KubeStatefulSetGenerationMismatch|KubeStatefulSetReplicasMismatch|KubeStatefulSetUpdateNotRolledOut|KubeDaemonSetNotScheduled|KubeDaemonSetMisScheduled|KubeJobFailed|KubeJobNotCompleted|KubePdbNotEnoughHealthyPods|KubeHpaMaxedOut|KubePersistentVolumeErrors|KubePersistentVolumeFillingUp|KubePersistentVolumeInodesFillingUp|AlertmanagerFailedToSendAlerts|PrometheusErrorSendingAlertsToSomeAlertmanagers|PrometheusNotConnectedToAlertmanagers|TargetDown|LiteLLMProxyHighFailureRate|GPUFramebufferMemoryLow"
+            - alertname =~ "KubeNodeNotReady|KubeNodeUnreachable|KubePodCrashLooping|KubePodNotReady|KubeDeploymentGenerationMismatch|KubeDeploymentReplicasMismatch|KubeDeploymentRolloutStuck|KubeStatefulSetGenerationMismatch|KubeStatefulSetReplicasMismatch|KubeStatefulSetUpdateNotRolledOut|KubeDaemonSetNotScheduled|KubeDaemonSetMisScheduled|KubeJobFailed|KubeJobNotCompleted|KubePdbNotEnoughHealthyPods|KubeHpaMaxedOut|KubePersistentVolumeErrors|KubePersistentVolumeFillingUp|KubePersistentVolumeInodesFillingUp|AlertmanagerFailedToSendAlerts|PrometheusErrorSendingAlertsToSomeAlertmanagers|PrometheusNotConnectedToAlertmanagers|TargetDown|LiteLLMProxyHighFailureRate|GPUFramebufferMemoryLow|CiliumAgentRestarts|CiliumMetricsTargetDown"
     receivers:
       - name: "null"
       - name: homelab-email

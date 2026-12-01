@@ -1,6 +1,6 @@
 resources:
   - ../../helm
-  - ../../cilium/overlays/production/release
+  - ../../cilium/overlays/production
   - ../../cloudflare/overlays/default
   - ../../cert-manager/overlays/default
   - ../../cloudnativepg/overlays/production

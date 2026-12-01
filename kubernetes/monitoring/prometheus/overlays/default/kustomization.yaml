@@ -3,6 +3,7 @@ namespace: monitoring
 resources:
   - ../../base
   - secrets.yaml
+  - cilium.yaml
 
 configMapGenerator:
   - files:

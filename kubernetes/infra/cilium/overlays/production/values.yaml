@@ -1,0 +1,36 @@
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.44.0.0/16
+    clusterPoolIPv4MaskSize: 24
+
+routingMode: tunnel
+tunnelProtocol: geneve
+tunnelPort: 6081
+
+# Preserve the existing masquerade boundary until host cleanup is verified.
+ipv4NativeRoutingCIDR: 10.42.0.0/16
+
+cni:
+  install: true
+  binPath: /var/lib/rancher/k3s/data/cni
+  confPath: /var/lib/rancher/k3s/agent/etc/cni/net.d
+  hostConfDirMountPath: /host/var/lib/rancher/k3s/agent/etc/cni/net.d
+  customConf: false
+  exclusive: true
+  uninstall: false
+
+operator:
+  unmanagedPodWatcher:
+    restart: false
+  prometheus:
+    enabled: true
+
+prometheus:
+  enabled: true
+
+policyEnforcementMode: default
+bpf:
+  hostLegacyRouting: true
+kubeProxyReplacement: false

@@ -74,7 +74,7 @@ in
       toolsets = [ "all" ];
       compression.target_ratio = 0.1;
       dashboard = {
-        trusted_proxies = [ "10.42.0.0/16" ];
+        trusted_proxies = [ "10.44.0.0/16" ];
         oauth.self_hosted.issuer = "https://authentik.homelab.leehosanganson.dev/application/o/hermes-dashboard/";
       };
       plugins.enabled = [ "dashboard_auth/self_hosted" ];
