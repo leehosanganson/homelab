@@ -6,8 +6,8 @@ This guide covers the full operational lifecycle for NixOS VMs in this homelab, 
 
 The entire homelab is provisioned using a two-layer, fully declarative IaC approach:
 
-- **Layer 1 — VM Lifecycle (OpenTofu):** OpenTofu manages the virtual hardware boundary of each NixOS VM on Proxmox — CPU, memory, disk, and network configuration. It leaves VMs powered off after creation; OS installation is handled by Layer 2. See [iac-terraform-opentofu-provisioning.md](./iac-terraform-opentofu-provisioning.md) for the full Terraform provisioning guide.
-- **Layer 2 — OS & Configuration (NixOS):** Host configuration lives in [`nixos/`](../nixos/) as a Nix Flake. All provisioning uses `nixos-anywhere` + `disko`. Every change is declarative and reproducible.
+- **Layer 1 — VM Lifecycle (OpenTofu):** OpenTofu manages the virtual hardware boundary of each NixOS VM on Proxmox — CPU, memory, disk, and network configuration. It starts new VMs (`started = true`), waits for guest SSH, then invokes Layer 2 through `nixos/scripts/provision.sh`. See [iac-terraform-opentofu-provisioning.md](./iac-terraform-opentofu-provisioning.md) for the full Terraform provisioning guide.
+- **Layer 2 — OS & Configuration (NixOS):** Host configuration lives in [`nixos/`](../../nixos/) as a Nix Flake. Initial installation and explicit reinstallation use `nixos-anywhere` + `disko`; installed-host updates use `nixos/scripts/rebuild.sh`. Every change is declarative and reproducible.
 
 ## Directory Structure
 
@@ -33,7 +33,7 @@ nixos/
 
 - **Nix with flakes enabled** — the `nix` CLI must have `experimental-features = nix-command flakes` set.
 - **nixos-anywhere available** — either in your PATH or invoked via `nix run`.
-- **SSH access to the Proxmox host** — required for uploading the installer ISO and for `nixos-anywhere` to reach the target VM.
+- **Root SSH access to the Proxmox nodes** — required for uploading the installer ISO. Separate root SSH access to the target VM is required for installation and rebuilds.
 - **sops age keys** — the age private key for decrypting secrets must be available locally; the corresponding public key must already be registered as a recipient in the GitHub Repository.
 
 ---
@@ -44,7 +44,9 @@ nixos/
 
 Provisioning is driven by the Terraform/OpenTofu module, which calls `nixos/scripts/provision.sh` to apply the flake onto each VM via `nixos-anywhere`.
 
-Manual provisioning:
+Manual provisioning is only for an approved initial install or destructive reinstall. Confirm the exact VM, target disks, backups, and service recovery plan before proceeding. Explicitly boot the target into the installer ISO and verify its identity and root mount. The script skips a target whose `/` is on a block device, including installed Ubuntu; this is not a migration or update. An SSH detection failure falls through to provisioning, so the guard is not a substitute for these checks. Stop if the target or boot state is uncertain.
+
+Run from the repository root; replace `<hostname>` with the flake host name and `<target-ip>` with the verified installer IP:
 
 ```bash
 ./nixos/scripts/provision.sh <hostname> <target-ip>
@@ -55,15 +57,17 @@ Manual provisioning:
 Before running `provision.sh`, pre-generate an SSH host key pair and place it under `nixos/keys/<hostname>/etc/ssh/`. `nixos-anywhere` will inject these into the installer VM so that:
 
 1. The target VM has its host keys ready on first boot.
-2. sops-nix can decrypt secrets immediately via the [`sops-bootstrap.nix`](../nixos/modules/sops-bootstrap.nix) module, which points `age.sshKeyPaths` at `/etc/ssh/bootstrap-vm` (injected by `provision.sh`).
+2. With the required `bootstrap-vm` private key included in that directory, sops-nix can decrypt secrets immediately via the [`sops-bootstrap.nix`](../../nixos/modules/sops-bootstrap.nix) module, which points `age.sshKeyPaths` at `/etc/ssh/bootstrap-vm` (copied from the supplied key directory by `provision.sh`; the script does not generate or rename keys).
 
 ### 2. Rebuilding
+
+For an installed host, run from the repository root. Use the flake hostname and the host's configured static IP, not its old installer DHCP address. Verify the intended host and root SSH access first. After activation, confirm SSH and the expected services still work; stop the rollout if either check fails. Do not use `provision.sh` for updates.
 
 ```bash
 ./nixos/scripts/rebuild.sh <hostname> <target-ip>
 ```
 
-To pull the latest secrets revision before deploying, pass the optional flag:
+To intentionally pull the latest secrets revision before deploying, pass the optional flag. This changes `nixos/flake.lock`; review that change:
 
 ```bash
 ./nixos/scripts/rebuild.sh --update-secrets <hostname> <target-ip>
@@ -85,7 +89,7 @@ After any change to these kernel prerequisites, use the staged NixOS host rollou
 
 ## Secrets & SOPS
 
-Each host imports [`sops-bootstrap.nix`](../nixos/modules/sops-bootstrap.nix) which configures sops-nix to use the bootstrap SSH key injected during provisioning. This eliminates per-host key management — all hosts share the same Day-0 decryption capability.
+Each host imports [`sops-bootstrap.nix`](../../nixos/modules/sops-bootstrap.nix) which configures sops-nix to use the bootstrap SSH key injected during provisioning. This eliminates per-host key management — all hosts share the same Day-0 decryption capability.
 
 Encrypted secrets are stored in the external repository and referenced by each host's NixOS configuration via `defaultSopsFile`.
 

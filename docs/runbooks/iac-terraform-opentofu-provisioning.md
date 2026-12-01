@@ -2,18 +2,19 @@
 
 ## Overview
 
-This directory is **Layer 1** of a two-layer IaC stack. OpenTofu manages the virtual hardware boundary of each NixOS VM on Proxmox using the [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest) provider (`~> 0.104.0`).
+The `terraform/` directory is **Layer 1** of a two-layer IaC stack. OpenTofu manages the virtual hardware boundary of each NixOS VM on Proxmox using the [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest) provider (`~> 0.104.0`).
 
 **What it does:**
 
 - Creates VMs with defined CPU, memory, disk, and network configuration
 - Attaches a NixOS installer ISO on `ide2`
-- Leaves VMs powered off (`started = false`) — OS installation is handled by Layer 2
+- Starts new VMs (`started = true`), with disk-first boot and installer ISO fallback
+- Waits for guest SSH, then invokes Layer 2 through `nixos/scripts/provision.sh`
 
 **What it does not do:**
 
-- Configure the OS (handled by `nixos-anywhere` + `disko` in `../nixos/`)
-- Use Cloud-Init or any in-guest automation
+- Define OS configuration itself (handled by `nixos-anywhere` + `disko` in [`nixos/`](../../nixos/))
+- Use Cloud-Init
 
 ---
 
@@ -22,7 +23,10 @@ This directory is **Layer 1** of a two-layer IaC stack. OpenTofu manages the vir
 - [OpenTofu](https://opentofu.org/docs/intro/install/) installed
 - Access to a Proxmox VE cluster
 - A `terraform@pam` user with the `TerraformProv` role and an API token (see [Proxmox User Setup](#proxmox-user-setup))
-- NixOS installer ISO uploaded to Proxmox storage (see [NixOS ISO](#nixos-iso))
+- NixOS installer ISO uploaded to Proxmox storage (see [Installer ISO](#iso))
+- Nix with flakes enabled on the management machine, root SSH access to the guest using `pve_ssh_private_key_file`, and the target hostname defined in `nixos/hosts/`
+- A reviewed target disk and backup/recovery plan: initial installation and reinstallation use destructive disk partitioning
+- Bootstrap keys prepared under `nixos/keys/<hostname>/etc/ssh/` when required for secrets (see the [NixOS guide](iac-nixos-configurations.md#ssh-host-keys-day-0-bootstrap))
 - API token for `terraform@pam` stored in a local file (e.g. `~/.config/sops-nix/secrets/pve-terraform-api-token`)
 
 ---
@@ -109,24 +113,25 @@ The installer ISO is built from the NixOS flake in this repository.
 
 ### Build the ISO
 
+From the repository root on the management machine:
+
 ```bash
-cd ../nixos
+cd nixos
 nix build .#packages.x86_64-linux.installer
 # Output: result/iso/nixos-minimal-*.iso
 ```
 
 ### Upload to Proxmox
 
-Upload the ISO to a Proxmox storage (e.g. `local`) using `./nixos/scripts/sync-iso.sh`
+From `nixos/` after the build, upload one exact ISO file to Proxmox `local` storage. Replace `<iso-filename>` with the filename under `result/iso/` and use your target Proxmox nodes. The script verifies registration on each node.
 
 ```bash
-cd ../nixos
-./scripts/sync-iso.sh nixos/result/iso/nixos-*.iso pve01 pve02 pve03
+./scripts/sync-iso.sh ./result/iso/<iso-filename> pve01 pve02 pve03
 ```
 
 ### Reference in tfvars
 
-Set `nixos_iso` in `terraform.tfvars` to the Proxmox storage path:
+Set `nixos_iso` in `terraform/terraform.tfvars` to the exact Proxmox storage path printed by the upload script (not a glob):
 
 ```hcl
 nixos_iso = "local:iso/nixos-minimal-26.05.20260302.cf59864-x86_64-linux.iso"
@@ -136,7 +141,7 @@ nixos_iso = "local:iso/nixos-minimal-26.05.20260302.cf59864-x86_64-linux.iso"
 
 ## Configuration
 
-Copy or edit `terraform.tfvars` with values for your environment:
+Copy or edit `terraform/terraform.tfvars` with values for your environment:
 
 ```hcl
 proxmox_endpoint         = "https://pve01.home.lab:8006/"
@@ -145,7 +150,7 @@ proxmox_insecure         = true
 
 pve_ssh_private_key_file = "~/.ssh/id_ed25519"
 
-nixos_iso = "local:iso/nixos-minimal-*-linux.iso"
+nixos_iso = "local:iso/<iso-filename>"
 use_host_instruction = false
 
 nodes = {
@@ -166,7 +171,7 @@ Add additional entries to `nodes` for each VM to provision.
 | `proxmox_api_token_file`   | `string`      | Path to a local file containing the API token (`user@realm!tokenid=secret`)    |
 | `proxmox_insecure`         | `bool`        | Skip TLS certificate verification (`true` for self-signed certs)               |
 | `pve_ssh_private_key_file` | `string`      | SSH Key with permission ssh into the NixOS installer ISO                       |
-| `nixos_iso`                | `string`      | Proxmox storage path to the NixOS installer ISO (e.g. `local:iso/nixos-*.iso`) |
+| `nixos_iso`                | `string`      | Proxmox storage path to the NixOS installer ISO (exact file ID, such as `local:iso/<iso-filename>`) |
 | `use_host_instruction`     | `bool`        | Use `cpu.type = "host"` to expose host instructions; keep `false` for portable CPU type |
 | `nodes`                    | `map(object)` | Map of VM specs keyed by hostname — see below                                  |
 
@@ -185,7 +190,10 @@ Add additional entries to `nodes` for each VM to provision.
 
 ### Initialise
 
+From the repository root, enter `terraform/`. Keep this working directory for all `tofu` commands; the local provisioner uses a relative script path. Review the plan before approving apply. Stop if it targets an unexpected VM, disk, or replacement. For an existing Ubuntu VM, use the [migration runbook](pve-migration-to-nixos.md): import and apply alone do not reinstall it.
+
 ```bash
+cd terraform
 tofu init
 tofu plan
 tofu apply
@@ -197,7 +205,7 @@ tofu apply
 
 ## DHCP IP vs Static IP
 
-After `tofu apply`, the VM is powered off. You must **start it manually** in Proxmox first. On first boot it gets a DHCP IP — find it from the Proxmox console (VM > Summary > IPs, or check your DHCP server). Use this DHCP IP for `provision.sh`. After provisioning, the flake configures a static IP — use **that static IP** for all subsequent `rebuild.sh` calls.
+New VMs start automatically (`started = true`). On first boot the blank disk falls back to the installer ISO, which gets a DHCP IP. OpenTofu selects a usable guest IPv4 address from the guest agent, checks root SSH, then calls `provision.sh`; a missing address stops the apply. Check the guest console and agent before retrying. After installation, use the host's configured static IP for `rebuild.sh`. Verify root SSH and the expected service on that IP before declaring provisioning complete. Later power-state changes are ignored by the VM resource; apply is not a general start command.
 
 ## Root SSH Access Required for rebuild.sh
 
@@ -222,7 +230,7 @@ Create the Terraform user in the `pam` realm (`terraform@pam`), not `pve` (`terr
 
 **Symptom:** `tofu apply` fails on `terraform_data.wait_for_guest_ssh["<host>"]`; the local-exec provisioner output shows nixos-anywhere failing with `kexec_file_load failed: Operation not permitted` or `Kexec failed`.
 
-**Root cause:** The target host is **already installed and running NixOS**, not booted from the installer ISO (the VM uses disk-first `boot_order` and the ISO is detached after install). The installed system imports `nixos/modules/hardening.nix`, which sets `security.protectKernelImage = true` → `kernel.kexec_load_disabled=1`, so the kexec that nixos-anywhere needs is rejected by the kernel. The problem is amplified by a tainted `terraform_data.wait_for_guest_ssh` resource, which re-runs `nixos/scripts/provision.sh` (→ nixos-anywhere → kexec) on every apply.
+**Root cause:** The target host is **already installed and running NixOS**, not booted from the installer ISO (the VM uses disk-first `boot_order`; an attached ISO does not force installer boot). The installed system imports `nixos/modules/hardening.nix`, which sets `security.protectKernelImage = true` → `kernel.kexec_load_disabled=1`, so the kexec that nixos-anywhere needs is rejected by the kernel. The problem is amplified by a tainted `terraform_data.wait_for_guest_ssh` resource, which re-runs `nixos/scripts/provision.sh` (→ nixos-anywhere → kexec) on every apply.
 
 **Recovery:**
 
@@ -238,13 +246,13 @@ Create the Terraform user in the `pam` realm (`terraform@pam`), not `pve` (`terr
    tofu untaint 'terraform_data.wait_for_guest_ssh["<host>"]'
    ```
 
-**Forced reinstall (destructive):** Boot the VM from the installer ISO, then:
+**Forced reinstall (destructive):** First approve a reinstall plan for the exact VM and disks, verify backups and recovery access, and arrange service continuity. Explicitly boot the VM from the installer ISO in Proxmox and confirm its identity and installer root mount. Disk-first boot and ignored CDROM/boot-order changes mean apply alone does not select the installer. Only after these checks, from `terraform/`:
 
 ```bash
 tofu taint 'terraform_data.wait_for_guest_ssh["<host>"]' && tofu apply
 ```
 
-> **WARNING:** nixos-anywhere wipes the disk via disko. Only do this when you genuinely intend to reinstall the host.
+> **WARNING:** nixos-anywhere wipes the configured disks via disko. Stop if the target or boot environment is uncertain. After partitioning starts, recovery requires restoring backups or a reviewed rebuild, not another blind apply. Use `nixos/scripts/rebuild.sh` for installed-host updates.
 
 ### `error: Path 'nixos/hosts/<name>' in the repository ... is not tracked by Git`
 
@@ -271,7 +279,7 @@ Node password rejected, duplicate hostname or contents of '/etc/rancher/node/pas
 - **server node:** a stale **etcd member** entry named after the node still exists in the cluster, so the reinstalled server can't rejoin as a duplicate name;
 - **agent node:** the cluster still has the old **node-password** hash for the node's name, so the reinstalled agent's new password is rejected.
 
-**Prevention:** `nixos/scripts/provision.sh` now skips provisioning (and lets `tofu apply` converge) when the target already boots an installed system, so an accidental re-provision of a clustered node should not happen. If it still does, recover as below.
+**Prevention:** `nixos/scripts/provision.sh` skips provisioning when SSH detects a block-device root mount. This also covers Ubuntu; it does not prove NixOS is installed. The guard does not protect a host booted into the installer, and an SSH detection failure falls through to provisioning. Verify the target and boot environment before apply. If a clustered node is reinstalled, recover as below.
 
 **Recovery — agent node (e.g. `work-01`):**
 
