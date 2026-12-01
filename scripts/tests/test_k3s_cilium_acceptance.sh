@@ -37,10 +37,12 @@ case "$args" in
   "--context test -n "*" rollout status deployment/cilium-acceptance-server --timeout=120s")
     ;;
   "--context test -n "*" get pods -l app.kubernetes.io/part-of=cilium-acceptance -o json")
-    if [[ "${MOCK_SAME_NODE:-0}" == 1 ]]; then
-      printf '{"items":[{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-client"}},"spec":{"nodeName":"node-a"}},{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-server"}},"spec":{"nodeName":"node-a"}}]}\n'
+    if [[ "${MOCK_MINI_QR_RESULT:-}" == client-replaced ]] && grep -q 'exec -i client-test' "$MOCK_KUBECTL_LOG"; then
+      printf '%s\n' '{"items":[{"metadata":{"name":"client-test","uid":"replacement-uid","labels":{"app.kubernetes.io/name":"cilium-acceptance-client"}},"spec":{"nodeName":"node-a"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}'
+    elif [[ "${MOCK_SAME_NODE:-0}" == 1 ]]; then
+      printf '{"items":[{"metadata":{"name":"client-test","uid":"client-uid","labels":{"app.kubernetes.io/name":"cilium-acceptance-client"}},"spec":{"nodeName":"node-a"},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-server"}},"spec":{"nodeName":"node-a"}}]}\n'
     else
-      printf '{"items":[{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-client"}},"spec":{"nodeName":"node-a"}},{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-server"}},"spec":{"nodeName":"node-b"}}]}\n'
+      printf '{"items":[{"metadata":{"name":"client-test","uid":"client-uid","labels":{"app.kubernetes.io/name":"cilium-acceptance-client"}},"spec":{"nodeName":"node-a"},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"labels":{"app.kubernetes.io/name":"cilium-acceptance-server"}},"spec":{"nodeName":"node-b"}}]}\n'
     fi
     ;;
   "--context test -n "*" exec deployment/cilium-acceptance-client -- wget "*)
@@ -72,6 +74,40 @@ case "$args" in
       printf '{"metadata":{"uid":"%s","resourceVersion":"101"}}\n' "$uid"
     fi
     ;;
+  '--context test -n utility get networkpolicy mini-qr-ingress -o json')
+    printf '%s\n' '{"spec":{"podSelector":{"matchLabels":{"app":"mini-qr"}},"policyTypes":["Ingress"],"ingress":[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"kube-system"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"traefik","app.kubernetes.io/instance":"traefik-kube-system"}}}],"ports":[{"protocol":"TCP","port":8080}]}]}}'
+    ;;
+  '--context test -n utility get service mini-qr -o json')
+    printf '%s\n' '{"metadata":{"uid":"service"},"spec":{"clusterIP":"10.43.0.10","selector":{"app":"mini-qr"},"ports":[{"port":8080,"targetPort":8080,"protocol":"TCP"}]}}'
+    ;;
+  '--context test -n utility get endpointslices -l kubernetes.io/service-name=mini-qr -o json')
+    printf '%s\n' '{"items":[{"metadata":{"ownerReferences":[{"kind":"Service","uid":"service"}]},"addressType":"IPv4","ports":[{"port":8080,"protocol":"TCP"}],"endpoints":[{"conditions":{"ready":true},"addresses":["10.44.2.20"],"nodeName":"node-c","targetRef":{"kind":"Pod","namespace":"utility","name":"backend-test","uid":"backend"}}]}]}'
+    ;;
+  '--context test -n utility get pod backend-test -o json')
+    printf '%s\n' '{"metadata":{"name":"backend-test","uid":"backend","labels":{"app":"mini-qr"}},"spec":{"nodeName":"node-c"},"status":{"podIP":"10.44.2.20","conditions":[{"type":"Ready","status":"True"}]}}'
+    ;;
+  '--context test -n kube-system get pods -l app.kubernetes.io/name=traefik,app.kubernetes.io/instance=traefik-kube-system -o json')
+    printf '%s\n' '{"items":[{"metadata":{"name":"traefik-test"},"spec":{"nodeName":"node-b"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}'
+    ;;
+  '--context test --request-timeout=15s -n kube-system exec traefik-test -- nc -z -w 3 '* )
+    [[ "${MOCK_MINI_QR_RESULT:-}" != allowed-failure ]]
+    ;;
+  '--context test --request-timeout=15s -n '*' exec -i client-test -c tcp-probe -- python3 - '* )
+    grep -q 'client.connect' || exit 99
+    case "${args##* - }" in
+      '10.0.0.10 8080') printf 'connected\n' ;;
+      '10.43.0.10 8080'|'10.44.2.20 8080')
+        if [[ "${MOCK_MINI_QR_RESULT:-}" == exec-failure ]]; then
+          printf 'timeout\n'
+          exit 1
+        fi
+        result=${MOCK_MINI_QR_RESULT:-timeout}
+        [[ "$result" != client-replaced ]] || result=timeout
+        printf '%s\n' "$result"
+        ;;
+      *) exit 99 ;;
+    esac
+    ;;
   *)
     printf 'Unexpected kubectl invocation: %s\n' "$args" >&2
     exit 99
@@ -90,7 +126,11 @@ run_case() {
   export MOCK_NAMESPACE_EXISTS="$case_dir/namespace-exists"
   : >"$MOCK_KUBECTL_LOG"
   rm -f "$MOCK_NAMESPACE_EXISTS"
-  env "$@" "$runner" --context test >"$tmp_dir/$name.out" 2>&1
+  local flags=()
+  if [[ "$name" == mini_qr_* ]]; then
+    flags+=(--verify-mini-qr)
+  fi
+  env "$@" "$runner" --context test "${flags[@]}" >"$tmp_dir/$name.out" 2>&1
 }
 
 expect_fail() {
@@ -102,6 +142,21 @@ expect_fail() {
   fi
 }
 
+run_case mini_qr_success
+for address in 10.43.0.10 10.44.2.20; do
+  log="$tmp_dir/mini_qr_success/kubectl.log"
+  [[ $(grep -Fc "client-test -c tcp-probe -- python3 - $address 8080" "$log") == 1 ]]
+  [[ $(grep -Fc "traefik-test -- nc -z -w 3 $address 8080" "$log") == 2 ]]
+done
+grep -q 'connections timed out through Service and Pod IPs' "$tmp_dir/mini_qr_success.out"
+for result in connected refused error exec-failure allowed-failure client-replaced; do
+  expect_fail "mini_qr_$result" "MOCK_MINI_QR_RESULT=$result"
+  [[ ! -e "$tmp_dir/mini_qr_$result/namespace-exists" ]]
+  if grep -q 'connections timed out through Service and Pod IPs' "$tmp_dir/mini_qr_$result.out"; then
+    exit 1
+  fi
+done
+grep -Fq 'the client changed during testing' "$tmp_dir/mini_qr_client-replaced.out"
 run_case success
 if [[ -e "$tmp_dir/success/namespace-exists" ]]; then
   printf 'Success case left its namespace behind.\n' >&2
