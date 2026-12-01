@@ -29,11 +29,8 @@ The server and client are non-root BusyBox Pods with read-only root filesystems,
 
 ## Cleanup after an interrupted run
 
-The runner cleans up on normal exit, errors, `SIGINT`, and `SIGTERM`. `SIGKILL`, loss of the runner host, or an unavailable API server can prevent the cleanup handler from running or completing. The namespace name is printed when it is created. If the runner stops before reporting cleanup success, inspect that exact namespace and delete it only after confirming it belongs to this run:
+The runner attempts cleanup on normal exit, errors, `SIGINT`, and `SIGTERM`. It deletes only the namespace UID confirmed by the create response. The delete also checks the resource version from the cleanup lookup, so a change between lookup and deletion causes cleanup to fail rather than retry against a different state.
 
-```bash
-kubectl --context <kubeconfig-context> get namespace <printed-namespace>
-kubectl --context <kubeconfig-context> delete namespace <printed-namespace> --wait=true
-```
+If cleanup is not confirmed, inspect the printed namespace in the same Kubernetes context. Do not delete by name alone. If the create UID is unknown or differs from the current UID, stop and ask the cluster operator to establish ownership. If the UID matches, use that UID and the resource version from the same lookup as Kubernetes `DeleteOptions` preconditions. Stop on a conflict and verify absence before reporting cleanup complete.
 
 Do not run denied-traffic probes or change policy enforcement as part of this acceptance procedure.
