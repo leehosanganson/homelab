@@ -160,10 +160,14 @@ For workloads/PVCs that use `synology-retain` or `nfs-csi-retain` (both `reclaim
 | `n8n` | Deployment, PVC (database backed up separately via CNPG) |
 | `navidrome` | Deployment, config PVC (1Gi), NFS music PV/PVC |
 | `paperless` | Deployment, PVCs (database backed up separately via CNPG) |
+| `remote-browser` | Active Kasm home PVC; `kasm-home` selected for file-system backup; old unmounted Chrome claim has object metadata only |
 | `syncthing` | Deployment, config PVC (1Gi), NFS sync-data PV/PVC |
+| `termix` | Deployment and data PVC; `termix-pvc` selected for file-system backup |
 | `zotero` | Deployment, PVC (10Gi) |
 
 > **Note:** The `monitoring` namespace is intentionally excluded. Prometheus metrics are re-scraped after recovery, and Loki/Grafana/Uptime Kuma configurations are trivial to restore or rebuild.
+
+The application label `backups: enabled` does not select namespaces for this schedule. The explicit namespace list and volume annotations determine configured coverage. Newly included namespaces are protected only after a successful backup; verify the specific PodVolumeBackup objects and data before trusting recovery. A backup taken while an application is writing can be crash-consistent rather than application-consistent; confirm the application's required write-pause or export procedure and rehearse restoration to separate storage. Do not overwrite a live PVC to test restoration.
 
 ### 3.1 — List Available Backups
 
