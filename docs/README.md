@@ -31,3 +31,5 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 - [runbooks/k3s-cilium-network-policy-enforcement.md](runbooks/k3s-cilium-network-policy-enforcement.md) — Reviewed activation, validation, and rollback procedure for Cilium NetworkPolicy enforcement after all nodes use Cilium
 - [runbooks/pve-migration-to-nixos.md](runbooks/pve-migration-to-nixos.md) — Migrating native Ubuntu PVE VMs to the NixOS IaC framework (stateless teardown/rebuild, peer-redundancy uptime; Pi-hole as the worked example)
 - [runbooks/technitium-dns-cluster.md](runbooks/technitium-dns-cluster.md) — Technitium DNS cluster bootstrap, restricted access, client resolver behavior, and recovery
+
+- [Forgejo onboarding](runbooks/forgejo-onboarding.md) - Private access, public GitHub mirrors, and the trusted runner

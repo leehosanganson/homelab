@@ -1,0 +1,18 @@
+namespace: forgejo-ci
+
+resources:
+  - ../../base
+  - namespace.yaml
+  - network-policy.yaml
+
+configMapGenerator:
+  - files:
+      - config.yaml
+    name: forgejo-runner-config
+    options:
+      disableNameSuffixHash: true
+  - name: forgejo-runner-env
+    envs:
+      - runner.env
+    options:
+      disableNameSuffixHash: true

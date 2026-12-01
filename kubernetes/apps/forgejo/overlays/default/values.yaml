@@ -1,0 +1,48 @@
+image:
+  rootless: true
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+gitea:
+  admin:
+    existingSecret: forgejo-admin-credentials
+  additionalConfigFromEnvs:
+    - name: FORGEJO__DATABASE__PASSWD
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-db-credentials
+          key: password
+    - name: FORGEJO__DATABASE__USER
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-db-credentials
+          key: username
+  config:
+    database:
+      DB_TYPE: postgres
+      HOST: forgejo-db-rw:5432
+      NAME: forgejo
+    server:
+      ROOT_URL: http://localhost:3000/
+      DISABLE_SSH: true
+      START_SSH_SERVER: false
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+    repository:
+      FORCE_PRIVATE: true
+    actions:
+      ENABLED: true
+
+ingress:
+  enabled: false
+
+persistence:
+  enabled: true
+  create: false
+  claimName: forgejo-pvc

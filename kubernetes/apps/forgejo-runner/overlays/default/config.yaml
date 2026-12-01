@@ -1,0 +1,10 @@
+runner:
+  file: /etc/runner-auth/.runner
+  capacity: 1
+  timeout: 30m
+  labels:
+    - trusted-shell:host
+host:
+  workdir_parent: /data
+cache:
+  enabled: false
