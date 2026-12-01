@@ -147,11 +147,11 @@ fi
 for fault in CREATE_FAILED REPLACED LOOKUP_FAILED RV_CONFLICT; do
   expect_fail "$fault" "MOCK_$fault=1"
   [[ -e "$tmp_dir/$fault/namespace-exists" ]]
-  deletes=$(rg -c ' delete ' "$tmp_dir/$fault/kubectl.log" || true)
+  deletes=$(awk '/ delete / { count++ } END { print count+0 }' "$tmp_dir/$fault/kubectl.log")
   if [[ "$fault" == RV_CONFLICT ]]; then
     [[ "$deletes" == 1 ]]
   else
-    [[ -z "$deletes" ]]
+    [[ "$deletes" == 0 ]]
   fi
 done
 
