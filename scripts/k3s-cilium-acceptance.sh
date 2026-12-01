@@ -69,26 +69,36 @@ fi
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 manifest_dir="$repo_root/kubernetes/apps/tests/cilium-acceptance/overlays/test"
 namespace="cilium-check-$(date -u +%Y%m%d%H%M%S)-$$"
-namespace_created=0
+namespace_uid=""
+
+cleanup_namespace() {
+  local state uid rv options attempt
+  [[ -n "$namespace_uid" ]] || return 1
+  state=$("${kubectl[@]}" get namespace "$namespace" --ignore-not-found -o json --request-timeout=5s) || return 1
+  if [[ -n "$state" ]]; then
+    uid=$(jq -er '.metadata.uid | strings | select(length > 0)' <<<"$state") || return 1
+    [[ "$uid" == "$namespace_uid" ]] || return 1
+    rv=$(jq -er '.metadata.resourceVersion | strings | select(length > 0)' <<<"$state") || return 1
+    options=$(jq -cn --arg uid "$uid" --arg rv "$rv" '{apiVersion:"v1",kind:"DeleteOptions",preconditions:{uid:$uid,resourceVersion:$rv}}') || return 1
+    "${kubectl[@]}" --request-timeout=15s delete --raw "/api/v1/namespaces/$namespace" -f - <<<"$options" >/dev/null || return 1
+    for ((attempt = 0; attempt < 90; attempt++)); do
+      state=$("${kubectl[@]}" get namespace "$namespace" --ignore-not-found -o json --request-timeout=5s) || return 1
+      [[ -n "$state" ]] || break
+      uid=$(jq -er '.metadata.uid | strings' <<<"$state") || return 1
+      [[ "$uid" == "$namespace_uid" ]] || return 1
+      sleep 1
+    done
+    [[ -z "$state" ]] || return 1
+  fi
+  printf 'PASS cleanup namespace absent: %s\n' "$namespace"
+}
 
 cleanup() {
-  status=$?
+  local status=$?
   trap - EXIT INT TERM
-  if ((namespace_created)); then
-    if ! delete_output=$("${kubectl[@]}" delete namespace "$namespace" --wait=true --timeout=90s 2>&1); then
-      printf 'Namespace delete request returned an error: %s\n' "$delete_output" >&2
-    fi
-    if namespace_state=$("${kubectl[@]}" get namespace "$namespace" --ignore-not-found -o name); then
-      if [[ -n "$namespace_state" ]]; then
-        printf 'Cleanup failed: namespace %s still exists.\n' "$namespace" >&2
-        status=1
-      else
-        printf 'PASS cleanup namespace absent: %s\n' "$namespace"
-      fi
-    else
-      printf 'Cleanup failed: could not verify namespace %s removal.\n' "$namespace" >&2
-      status=1
-    fi
+  if ! cleanup_namespace; then
+    printf 'Cleanup failed or was unsafe for namespace %s (confirmed UID: %s).\n' "$namespace" "${namespace_uid:-unknown}" >&2
+    status=1
   fi
   exit "$status"
 }
@@ -96,8 +106,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-"${kubectl[@]}" create namespace "$namespace"
-namespace_created=1
+printf 'Creating namespace: %s\n' "$namespace"
+created=$("${kubectl[@]}" create namespace "$namespace" -o json)
+namespace_uid=$(jq -er '.metadata.uid | strings | select(length > 0)' <<<"$created")
+printf 'Created namespace %s (UID: %s)\n' "$namespace" "$namespace_uid"
 "${kubectl[@]}" -n "$namespace" apply -k "$manifest_dir"
 "${kubectl[@]}" -n "$namespace" rollout status deployment/cilium-acceptance-client --timeout=120s
 "${kubectl[@]}" -n "$namespace" rollout status deployment/cilium-acceptance-server --timeout=120s

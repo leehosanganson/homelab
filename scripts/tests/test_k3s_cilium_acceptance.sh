@@ -27,7 +27,8 @@ case "$args" in
     ;;
   "--context test create namespace "*)
     touch "$MOCK_NAMESPACE_EXISTS"
-    printf '%s\n' "${args##* }"
+    printf '{"metadata":{"uid":"original"}}\n'
+    [[ "${MOCK_CREATE_FAILED:-0}" != 1 ]] || exit 1
     ;;
   "--context test -n "*" apply -k "*)
     ;;
@@ -51,15 +52,24 @@ case "$args" in
   "--context test -n "*" get pods -l app.kubernetes.io/name=cilium-acceptance-server -o jsonpath={.items[0].status.podIP}")
     printf '10.0.0.10'
     ;;
-  "--context test delete namespace "*" --wait=true --timeout=90s")
+  "--context test --request-timeout=15s delete --raw /api/v1/namespaces/"*" -f -")
+    jq -e '.preconditions == {uid:"original",resourceVersion:"101"}' >/dev/null
+    [[ "${MOCK_RV_CONFLICT:-0}" != 1 ]] || exit 1
     if [[ "${MOCK_FAIL_CLEANUP:-0}" != 1 ]]; then
       rm -f "$MOCK_NAMESPACE_EXISTS"
+    else
+      exit 1
     fi
     ;;
-  "--context test get namespace "*" --ignore-not-found -o name")
+  "--context test get namespace "*" --ignore-not-found -o json --request-timeout=5s")
+    [[ "${MOCK_LOOKUP_FAILED:-0}" != 1 ]] || exit 1
+    if [[ "${MOCK_VERIFY_FAILED:-0}" == 1 && ! -f "$MOCK_NAMESPACE_EXISTS" ]]; then
+      exit 1
+    fi
     if [[ -f "$MOCK_NAMESPACE_EXISTS" ]]; then
-      printf '%s\n' "${args#*--context test get namespace }"
-      exit 0
+      uid=original
+      [[ "${MOCK_REPLACED:-0}" != 1 ]] || uid=replacement
+      printf '{"metadata":{"uid":"%s","resourceVersion":"101"}}\n' "$uid"
     fi
     ;;
   *)
@@ -129,8 +139,26 @@ if [[ -e "$tmp_dir/probe_failure/namespace-exists" ]]; then
   printf 'Probe failure case left its namespace behind.\n' >&2
   exit 1
 fi
-if ! grep -q 'delete namespace' "$tmp_dir/probe_failure/kubectl.log"; then
+if ! grep -q 'delete --raw' "$tmp_dir/probe_failure/kubectl.log"; then
   printf 'Probe failure case did not attempt namespace cleanup.\n' >&2
+  exit 1
+fi
+
+for fault in CREATE_FAILED REPLACED LOOKUP_FAILED RV_CONFLICT; do
+  expect_fail "$fault" "MOCK_$fault=1"
+  [[ -e "$tmp_dir/$fault/namespace-exists" ]]
+  deletes=$(awk '/ delete / { count++ } END { print count+0 }' "$tmp_dir/$fault/kubectl.log")
+  if [[ "$fault" == RV_CONFLICT ]]; then
+    [[ "$deletes" == 1 ]]
+  else
+    [[ "$deletes" == 0 ]]
+  fi
+done
+
+expect_fail verification_failure MOCK_VERIFY_FAILED=1
+[[ ! -e "$tmp_dir/verification_failure/namespace-exists" ]]
+if grep -q 'PASS cleanup namespace absent' "$tmp_dir/verification_failure.out"; then
+  printf 'Runner reported cleanup success despite a failed verification lookup.\n' >&2
   exit 1
 fi
 
