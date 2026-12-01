@@ -41,15 +41,18 @@ class CiliumHostMarkTest(unittest.TestCase):
         )
         self.assertIn("mark set", translated.stdout)
 
-    def test_metrics_access_is_limited_to_cilium_pod_traffic(self):
+    def test_metrics_access_is_limited_to_peer_node_sources(self):
         lines = [line for line in self.commands["start"].splitlines() if "9962,9963" in line]
-        self.assertEqual(len(lines), 1)
-        rule = shlex.split(lines[0])
-        self.assertEqual(rule[rule.index("-i") + 1], "cilium_host")
-        self.assertEqual(rule[rule.index("-s") + 1], "10.44.0.0/16")
-        self.assertEqual(rule[rule.index("-p") + 1], "tcp")
-        self.assertEqual(rule[rule.index("-j") + 1], "nixos-fw-accept")
-        subprocess.run(["iptables-translate", *rule[1:]], check=True, capture_output=True)
+        sources = set()
+        for line in lines:
+            rule = shlex.split(line)
+            self.assertEqual(rule[rule.index("--dports") + 1], "9962,9963")
+            self.assertEqual(rule[rule.index("-p") + 1], "tcp")
+            self.assertEqual(rule[rule.index("-j") + 1], "nixos-fw-accept")
+            sources.add(rule[rule.index("-s") + 1])
+            subprocess.run(["iptables-translate", *rule[1:]], check=True, capture_output=True)
+        self.assertEqual(len(lines), 7)
+        self.assertEqual(sources, {"192.168.1.131", "192.168.1.151", "192.168.1.152", "192.168.1.154", "192.168.1.157", "192.168.1.158", "192.168.1.159"})
 
     def test_stop_removes_only_the_managed_rule(self):
         lines = [line for line in self.commands["stop"].splitlines() if COMMENT in line]

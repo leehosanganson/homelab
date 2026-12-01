@@ -247,11 +247,11 @@ in
       extraCommands = ''
         iptables -w -t mangle -C ${ciliumHostMarkRule} 2>/dev/null ||
         iptables -w -t mangle -A ${ciliumHostMarkRule}
-        iptables -w -A nixos-fw -i cilium_host -p tcp -m multiport --dports 9962,9963 -s 10.44.0.0/16 -j nixos-fw-accept
       '' + lib.concatMapStringsSep "\n"
         (peer: ''
           iptables -w -A nixos-fw -p udp --dport 6081 -s ${peer} -j nixos-fw-accept
           iptables -w -A nixos-fw -p tcp --dport 4240 -s ${peer} -j nixos-fw-accept
+          iptables -w -A nixos-fw -p tcp -m multiport --dports 9962,9963 -s ${peer} -j nixos-fw-accept
         '')
         peerIPs;
       extraStopCommands = ''
