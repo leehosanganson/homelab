@@ -2,7 +2,7 @@
 
 The checked-in test resources exercise allowed DNS, ClusterIP, and direct Pod-IP paths through temporary Pods. Their base is exposed through `kubernetes/apps/tests/cilium-acceptance/overlays/test`; the runner applies that test overlay on demand. It creates a unique namespace, runs the checks, deletes the namespace, and verifies that it is absent. The overlay is not included in a production GitOps overlay.
 
-These checks do not test NetworkPolicy enforcement, denied traffic, egress, ingress, storage, or cross-CNI paths. Do not treat a pass as proof of those behaviors. Keep the current K3s policy controller, Cilium policy mode, and kube-proxy settings unchanged.
+The default checks do not test NetworkPolicy enforcement, denied traffic, storage, or cross-CNI paths. Keep the current K3s policy controller, Cilium policy mode, and kube-proxy settings unchanged.
 
 ## Requirements
 
@@ -33,4 +33,8 @@ The runner attempts cleanup on normal exit, errors, `SIGINT`, and `SIGTERM`. It 
 
 If cleanup is not confirmed, inspect the printed namespace in the same Kubernetes context. Do not delete by name alone. If the create UID is unknown or differs from the current UID, stop and ask the cluster operator to establish ownership. If the UID matches, use that UID and the resource version from the same lookup as Kubernetes `DeleteOptions` preconditions. Stop on a conflict and verify absence before reporting cleanup complete.
 
-Do not run denied-traffic probes or change policy enforcement as part of this acceptance procedure.
+## Optional Mini-QR TCP checks
+
+In an approved test window, add `--verify-mini-qr` to check Mini-QR ingress. The runner requires one Ready Mini-QR backend, a Ready Traefik Pod on another node with `nc`, and a temporary client on a node other than the backend. The opt-in overlay adds a pinned Python container to the temporary client; it does not modify Traefik.
+
+Traefik must connect to both the Service IP and Pod IP before and after the negative probes. The temporary client must connect to the synthetic server as a control, but must time out on both Mini-QR paths. A refusal or probe error is inconclusive and fails the run. No probe sends HTTP or other application data to Mini-QR. A TCP timeout does not identify which policy or network component dropped traffic.
