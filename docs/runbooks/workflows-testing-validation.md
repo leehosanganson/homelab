@@ -1,6 +1,6 @@
 # Workflows — Testing & Validation
 
-Procedures for safely testing changes in-cluster before merging to `main`.
+Start with local validation before merging to `main`. In-cluster tests need a verified isolated target or explicit approval for the whole-production exception below.
 
 ## Cilium network acceptance
 
@@ -8,43 +8,35 @@ Use the [Cilium acceptance checks](k3s-cilium-acceptance-tests.md) to verify cro
 
 ## Test a PR Branch in-Cluster via FluxCD
 
-Use this SOP to deploy and validate changes from a PR branch in-cluster via FluxCD, without merging into `main`.
+Use this procedure when a pull request (PR) needs validation before merge. The normal outcome is local evidence, followed by an isolated test only if its prerequisites are verified. A shared production source switch is not a service-level test or a rollback shortcut.
 
-**How it works:** The `flux-system` `GitRepository` is temporarily patched in-cluster to track the PR branch. Flux reconciles all Kustomizations against that branch within ~1 minute. After testing, the patch is reverted.
+**Scope warning:** The shared `GitRepository/flux-system` in namespace `flux-system` feeds **ALL resource groups**, not just the changed application: the [production root](../../fluxcd/clusters/production/flux-system/gotk-sync.yaml), [apps-production and apps-staging](../../fluxcd/clusters/production/apps.yaml), [infra-production](../../fluxcd/clusters/production/infra.yaml), and [monitoring-production](../../fluxcd/clusters/production/monitoring.yaml). Each declares `prune: true`. A revision can change infrastructure, identity, storage, monitoring, application routes, and the Flux child definitions themselves; resources missing from the destination inventory can be deleted. The root also manages [cluster-level configuration](../../fluxcd/clusters/production/kustomization.yaml). Recheck live consumers before any approved test; this list is not a live inventory.
 
-### 1. Patch the GitRepository to track the PR branch
+### 1. Validate locally first
 
-```bash
-kubectl patch gitrepository flux-system -n flux-system \
-  --type='merge' \
-  -p '{"spec": {"ref": {"branch": "<PR-BRANCH-NAME>"}}}'
-```
+1. From the repository root on a trusted workstation, record the exact candidate commit SHA and base commit SHA. Use clean local checkouts of those commits for reproducible results; do not describe uncommitted work as validation of a PR commit. Review the complete commit diff, including Flux roots, overlay references, auth routes, data resources, and deletions, not only the service directory.
+2. Run the local build and schema checks defined in [flux-validate](../../.github/workflows/flux-validate.yml), using its pinned tool versions and options. It builds each Kustomize directory, renders the production groups and Cilium test overlay, and checks schemas. A schema pass with missing schemas ignored is not proof that all custom resources were validated. These checks do not authorize applying the output.
+3. Render each affected group at both exact commits and inspect the rendered diff for namespaces, resource identities, routing, authentication, secret references, and removed resources. For a whole-source change, render **every** consumer path at both revisions, including the production root and `apps-staging`; do not limit the diff to the changed overlay. Repeat this for the exact rollback destination before considering a live test. Also review Helm values and generated resources that a Kustomize render does not expand. Stop on an unexpected deletion, render failure, missing dependency, or unknown auth/data effect.
+4. Save commit IDs, tool versions, commands, results, rendered-diff findings, and remaining live-only checks with the PR. Do not store secret values in the evidence. Local builds do not prove routing, access denial, database migration safety, or cluster health.
 
-### 2. Verify Flux picked up the branch
+### 2. Use an isolated target only after proving isolation
 
-```bash
-flux get sources git flux-system -n flux-system
-# REVISION column should show <branch-name>@sha1:<commit-sha>
-```
+1. Obtain a reviewed test-environment plan and confirm the exact Kubernetes context, API server, owner, and cleanup process before any mutation. This repository does not provide a ready-to-use isolated PR environment in this procedure. The presence of `apps-staging` does not prove isolation: it uses the same shared source. Do not invent a test cluster, namespace, overlay, or Flux source and assume that it is safe.
+2. Verify that the plan gives the test its own Flux source and reconciliation scope, and prevents it from managing production resources or cluster-wide controllers. A namespace alone does not isolate cluster-scoped resources. Confirm separate secrets and identities, storage and databases, DNS and ingress hosts, certificates, backup destinations, and external-service side effects. Never point a test at production identity data or writable production storage.
+3. Confirm that the candidate and cleanup renders stay within that boundary, then follow the approved environment-specific deployment procedure at the recorded candidate SHA. Verify that the source artifact and each affected Kustomization's applied revision match that SHA and that `Ready=True` is for the current generation. Run the service checks and negative access checks. If any prerequisite or boundary is unknown, stop at local validation and report the blocked live checks.
+4. Remove only the test-owned resources through that plan. Verify the Flux inventory, workloads, routes, temporary access, and external test resources are gone or restored to the approved baseline, and confirm production was unchanged. Do not remove shared controllers or data to clean up a test.
 
-### 3. Confirm all Kustomizations reconciled
+### 3. Whole-production testing is an exceptional, explicit gate
 
-```bash
-flux get kustomizations -n flux-system
-# All rows should show READY: True and the PR branch revision
-```
+**Do not switch the shared source by default.** Before any live command, the responsible production Flux operator and affected service/data owners must approve the exact context and API server, candidate SHA, whole-cluster rendered diff, maintenance window, monitoring, stop conditions, backup/recovery evidence, and restoration plan. Approval must cover all consumers and pruning, not only the PR's service. If any item is missing, use local validation or wait for a normal reviewed merge. This is a gate checklist, not a standalone authorization or generic patch recipe.
 
-### 4. Test the change in-cluster (e.g., verify a new ConfigMap, check a UI, etc.)
+**Authentik restrictions take precedence.** Follow the [Authentik setup and data gates](authentik-sso.md#fresh-install-bootstrap-the-first-administrator) and [Flux recovery gate](cluster-recovery.md#phase-1--bootstrap-flux) before automatic reconciliation can apply infrastructure. The [Mini QR staged cutover](authentik-service-onboarding.md#mini-qr-staged-cutover-gate) prohibits PR-branch testing and source switching; keep Flux on `main` and use its staged PRs instead. This exception cannot override those rules.
 
-### 5. Revert to main when done
+1. **Capture the starting state before mutation.** With the approved explicit context on every cluster command, record the live source's complete original `spec.ref` (including any branch, tag, semver, name, or commit fields), URL, current artifact SHA, and each consumer's path, inventory, suspension state, current generation, conditions, and last applied SHA. Capture the full consumer graph, including any consumers outside `flux-system`. Do not assume the original ref is `main` just because the checked-in bootstrap manifest uses it. Stop if the baseline is unhealthy, changing, or differs from the approved plan.
+2. **Prove the destination and return path.** Resolve the candidate to an immutable commit and resolve the captured original ref to the exact proposed restoration commit. Render and diff every consumer path for both destinations against the captured baseline, including changes to child Kustomizations and pruning. Review existing live inventory as well as Git differences. If the original branch moves, stop and re-render/reapprove the new exact destination before returning to it; restoring the ref string alone is not proof of restoring the reviewed content.
+3. **Keep auth rollback fail-closed.** Follow [service onboarding rollback](authentik-service-onboarding.md#rollback-and-safety-limits) and [Authentik service rollback guidance](authentik-sso.md). Before any return switch for an affected ForwardAuth pilot, prove the exact destination keeps that service offline, keeps NetworkPolicy/direct-access controls, and cannot restore an unauthenticated route. Review callback pruning and wildcard/catch-all routes. If denial is uncertain, contain only the affected service through the approved route-off change, verify no live route serves it, and obtain a reviewed safe destination. Never remove middleware to restore availability or blindly return to an older revision. Do not change Authentik's own ingress, database, shared groups, or other services as a service rollback.
+4. **Approve data recovery separately.** Git ref restoration does not undo database migrations, identity/provider changes, account links, sessions, secret rotation, persistent volume writes, external calls, or pruning damage. Require verified backups and an owner-approved recovery plan before any such effect. Stop if recovery is unknown; never reinitialize Authentik or a database as test cleanup.
+5. **Execute only the approved operator plan.** It must define how the complete source ref is changed to the reviewed immutable candidate without leaving conflicting ref fields, how automatic reconciliation is controlled, and how the captured complete original ref and reconciliation states will be restored. Do not use a generic branch-only merge patch. Confirm the source artifact SHA and every consumer's `lastAppliedRevision`, with `Ready=True` for the current generation; an artifact SHA or attempted revision alone is not success. Include downstream Helm readiness and the approved service tests. Use the approved timeout, not an assumed one-minute rollout. Stop and escalate on any mismatch, timeout, unexpected prune, access failure, or external/data side effect; do not retry by broadening scope.
+6. **Restore and verify cleanup even when tests fail.** Recheck the exact restoration destination and auth gates before the approved return action. Verify the complete source ref matches the captured original, its artifact is the reviewed restoration SHA, and all consumers are healthy at that SHA with their approved reconciliation states restored. Inspect live routes and repeat allowed-user, signed-in nonmember, and signed-out access tests; confirm direct-access denial where required. Verify inventories, expected data/backup health, removal of test routes/resources and temporary access, and closure of diagnostic port-forwards. Record any data recovery separately. If safe restoration or cleanup cannot be proved, keep the affected service offline through approved controls and hand off an incident to its owner; do not report success.
 
-```bash
-kubectl patch gitrepository flux-system -n flux-system \
-  --type='merge' \
-  -p '{"spec": {"ref": {"branch": "main"}}}'
-```
-
-**Notes:**
-- This patches only the in-cluster resource — no git commits or file changes required.
-- The patch is not persistent; a Flux self-reconciliation cycle (every 10m) will NOT revert it automatically since the patch mutates the live object. You must manually revert (step 5).
-- All Kustomizations in the cluster will track the PR branch while the patch is active, not just the one under test. Keep this window short.
+Do not rely on automatic reversion. The checked-in production root does not include `flux-system/gotk-sync.yaml`, and live ownership or later reconciliation can differ. A manual source change can persist or be overwritten; neither a timer nor a successful source fetch proves cleanup. The operator must verify the final live state and attach the evidence to the PR.

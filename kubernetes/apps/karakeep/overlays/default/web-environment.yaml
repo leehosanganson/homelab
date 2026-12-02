@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-environment
+data:
+  WEB__MEILI_ADDR: http://meilisearch:7700
+  WEB__BROWSER_WEB_URL: http://chrome:9222
+  WEB__DATA_DIR: /data

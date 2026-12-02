@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lidarr-environment
+data:
+  LIDARR__PUID: '1000'
+  LIDARR__PGID: '1000'
+  LIDARR__TZ: Etc/UTC

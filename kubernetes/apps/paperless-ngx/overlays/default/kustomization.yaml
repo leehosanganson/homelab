@@ -1,4 +1,8 @@
 namespace: paperless
 
 resources:
+  - db
+  - ingress.yaml
+  - secrets.yaml
+  - configmap.yaml
   - ../../base

@@ -1,5 +1,6 @@
 namespace: searxng
 resources:
+  - ingress.yaml
   - ../../base
   - gluetun-secrets.yaml
   - secrets.yaml

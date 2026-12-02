@@ -1,4 +1,6 @@
 namespace: remote-browser
 
 resources:
+  - ingress.yaml
+  - configmap.yaml
   - ../../base

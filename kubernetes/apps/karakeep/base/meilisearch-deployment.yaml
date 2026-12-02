@@ -19,7 +19,10 @@ spec:
           image: getmeili/meilisearch:v1.58.0@sha256:cee0d2e31191594ff8e1651eb144aabd95b389a0bc3532327ecfb9ed91dffe7e
           env:
             - name: MEILI_NO_ANALYTICS
-              value: "true"
+              valueFrom:
+                configMapKeyRef:
+                  name: meilisearch-environment
+                  key: MEILISEARCH__MEILI_NO_ANALYTICS
           volumeMounts:
             - mountPath: /meili_data
               name: meilisearch

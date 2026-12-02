@@ -1,10 +1,11 @@
 namespace: llm
 
 resources:
+  - litellm-environment.yaml
+  - ingress.yaml
+  - db
   - ../../base
   - secrets.yaml
-  - backup-store.yaml
-  - backup-schedule.yaml
 
 configMapGenerator:
   - name: litellm-config

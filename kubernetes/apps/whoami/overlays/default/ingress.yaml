@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+  labels:
+    app: whoami
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: whoami.leehosanganson.dev
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: whoami
+            port:
+              number: 80
+  tls:
+  - hosts:
+    - whoami.leehosanganson.dev
+    secretName: whoami-tls
