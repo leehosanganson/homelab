@@ -25,6 +25,10 @@ class ReviewBudgetTests(unittest.TestCase):
         self.assertGreater(threshold, 0)
         self.assertLessEqual(threshold + OBSERVED_OVERSHOOT + limits["output"], SERVER_CONTEXT)
 
+    def test_install_version_check_does_not_depend_on_next_step_path(self):
+        workflow = (ROOT / ".github/workflows/renovate-review.yml").read_text()
+        self.assertIn('"$HOME/.opencode/bin/opencode" --version', workflow)
+
     def test_review_stays_open_ended(self):
         self.assertTrue(self.config["compaction"]["auto"])
         self.assertTrue(self.config["compaction"]["prune"])
