@@ -23,8 +23,13 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Test review context budget
+        run: python3 -m unittest discover -s scripts/tests -p test_renovate_review.py
+
       - name: Install opencode
-        run: curl -fsSL https://opencode.ai/install | bash
+        run: |
+          curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+          opencode --version
 
       - name: Get PR details and body
         id: pr-details
