@@ -2,6 +2,10 @@
 
 This change enforces container-level non-root execution, no privilege escalation, and dropping all Linux capabilities for direct application containers that already declare a non-zero user ID, either on the Pod or the container. It does not change those user IDs. The SearXNG configuration init container no longer runs privileged: its existing root-owned copy and ownership change retain only `CHOWN` after dropping all other capabilities.
 
+## LinuxServer startup regression
+
+Live monitoring after the hardening merge found Bazarr, Lidarr, Prowlarr, qBittorrent, Radarr and Sonarr failing during s6-overlay startup. The logs report that `/run` belongs to root while the process uses UID 1000 and cannot repair its permissions. The follow-up restores only these six containers' pre-hardening security settings. Their existing non-zero user IDs remain unchanged; this restores the previous configuration but does not prove recovery or resolve the original hardening gap. Other containers retain their new restrictions. Live recovery must be checked after a separately approved merge.
+
 ## Remaining review work
 
 The repository rule in `AGENTS.md` is the target, not a claim that every current workload meets it. Images without an explicit non-zero user ID need an image-specific compatibility check before enforcement. This includes init processes, database entrypoints, VPN containers, device access, and images that create their own users. Helm-generated Pods are outside the direct-manifest test. These are unresolved gaps, not permanent approved exceptions.
