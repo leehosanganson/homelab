@@ -21,12 +21,6 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: lidarr
-          securityContext:
-            runAsNonRoot: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
           image: linuxserver/lidarr:nightly@sha256:5618a549ba6ef21318d24f869764fa58f51629b063a1a1ebf11cf8f32d1f5b8a
           ports:
             - containerPort: 8686
