@@ -1,0 +1,4 @@
+resources:
+  - backup-store.yaml
+  - backup-schedule.yaml
+  - secrets.yaml

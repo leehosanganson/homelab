@@ -1,6 +1,6 @@
 # Infrastructure as Code (IaC) — NixOS Configurations
 
-This guide covers the full operational lifecycle for NixOS VMs in this homelab, from building the installer ISO through provisioning and day-to-day updates.
+Use this guide to define and build a NixOS VM configuration, build the installer ISO, install the system, and update an installed host. For Proxmox access, ISO upload, VM hardware and OpenTofu setup, use the [provisioning guide](iac-terraform-opentofu-provisioning.md). This is not a migration procedure for existing Ubuntu VMs.
 
 ## Overview
 
@@ -39,6 +39,21 @@ nixos/
 ---
 
 ## Usage
+
+### Build the host configuration and installer
+
+Choose the exact hostname declared under `nixosConfigurations` in `nixos/flake.nix`. For a new host, add its configuration under `nixos/hosts/`, declare it in the flake, and review its disk layout, network settings, services, root SSH access and secret inputs. The hostname must match the OpenTofu `nodes` key. Add new source files to Git so the flake can see them; never add private keys.
+
+From the repository root, replace `<hostname>` with that declared hostname:
+
+```bash
+nix flake check ./nixos --no-build --no-write-lock-file
+nix build './nixos#nixosConfigurations.<hostname>.config.system.build.toplevel' --no-link --no-write-lock-file
+nix build ./nixos#packages.x86_64-linux.installer --no-write-lock-file
+# Installer output: result/iso/nixos-minimal-*.iso
+```
+
+These commands check and build artifacts locally. They do not create a VM, partition a disk, activate a configuration or prove that its services work. Building needs access to the private flake input described below. Upload the exact ISO using the [OpenTofu preparation steps](iac-terraform-opentofu-provisioning.md#upload-to-proxmox), then review the VM plan before installation.
 
 ### 1. Provisioning
 

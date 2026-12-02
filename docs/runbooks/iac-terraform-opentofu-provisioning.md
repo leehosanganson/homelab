@@ -1,4 +1,4 @@
-# Infrastructure as Code (IaC) — Terraform (OpenTofu) Provisioning
+# Prepare Proxmox and OpenTofu to provision NixOS VMs
 
 ## Overview
 
@@ -109,24 +109,14 @@ pveum aclmod / --token terraform@pam!homelab --role TerraformProv
 
 ## ISO
 
-The installer ISO is built from the NixOS flake in this repository.
-
-### Build the ISO
-
-From the repository root on the management machine:
-
-```bash
-cd nixos
-nix build .#packages.x86_64-linux.installer
-# Output: result/iso/nixos-minimal-*.iso
-```
+Build the host configuration and installer ISO using the [NixOS build steps](iac-nixos-configurations.md#build-the-host-configuration-and-installer). This guide handles the Proxmox upload and OpenTofu handoff, not OS configuration.
 
 ### Upload to Proxmox
 
-From `nixos/` after the build, upload one exact ISO file to Proxmox `local` storage. Replace `<iso-filename>` with the filename under `result/iso/` and use your target Proxmox nodes. The script verifies registration on each node.
+From the repository root after the build, upload one exact ISO file to Proxmox `local` storage. Replace `<iso-filename>` with the filename under `result/iso/` and use your target Proxmox nodes. The script verifies registration on each node.
 
 ```bash
-./scripts/sync-iso.sh ./result/iso/<iso-filename> pve01 pve02 pve03
+./nixos/scripts/sync-iso.sh ./result/iso/<iso-filename> pve01 pve02 pve03
 ```
 
 ### Reference in tfvars
@@ -190,7 +180,7 @@ Add additional entries to `nodes` for each VM to provision.
 
 ### Initialise
 
-From the repository root, enter `terraform/`. Keep this working directory for all `tofu` commands; the local provisioner uses a relative script path. Review the plan before approving apply. Stop if it targets an unexpected VM, disk, or replacement. For an existing Ubuntu VM, use the [migration runbook](pve-migration-to-nixos.md): import and apply alone do not reinstall it.
+From the repository root, enter `terraform/`. Keep this working directory for all `tofu` commands; the local provisioner uses a relative script path. Review the plan before approving apply. Stop if it targets an unexpected VM, disk, or replacement. This procedure creates new NixOS VMs. Importing an existing Ubuntu VM does not convert its OS; stop and prepare a separate approved replacement plan instead.
 
 ```bash
 cd terraform
@@ -258,7 +248,7 @@ tofu taint 'terraform_data.wait_for_guest_ssh["<host>"]' && tofu apply
 
 **Symptom:** The flake pre-build in `provision.sh` fails with `error: Path 'nixos/hosts/<name>' in the repository ... is not tracked by Git`.
 
-**Fix:** `git add` the new host directory (e.g. `git add nixos/hosts/<name>`) and commit it. Nix flakes only see git-tracked files, so an untracked host directory is invisible to `nix build`. See also gotcha #1 in [pve-migration-to-nixos.md](pve-migration-to-nixos.md).
+**Fix:** `git add` the new host directory (e.g. `git add nixos/hosts/<name>`) and commit it. Nix flakes only see git-tracked files, so an untracked host directory is invisible to `nix build`. See the [NixOS build steps](iac-nixos-configurations.md#build-the-host-configuration-and-installer).
 
 ### Reinstalling a node that's already part of the k3s cluster → node won't rejoin
 

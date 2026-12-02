@@ -1,4 +1,4 @@
 resources:
+  - db
   - release.yaml
   - pvc.yaml
-  - db.yaml

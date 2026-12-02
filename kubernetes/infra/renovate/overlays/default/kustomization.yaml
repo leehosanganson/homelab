@@ -1,5 +1,6 @@
 namespace: renovate
 resources:
+  - secrets.yaml
   - namespace.yaml
   - ../../base
 

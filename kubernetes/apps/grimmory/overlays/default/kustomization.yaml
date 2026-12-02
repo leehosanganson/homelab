@@ -1,5 +1,8 @@
 namespace: grimmory
 resources:
+  - grimmory-mariadb-environment.yaml
+  - ingress.yaml
+  - configmap.yaml
   - ../../base
   - secrets.yaml
 

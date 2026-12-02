@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: chrome
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+  labels:
+    app: chrome
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: chrome.homelab.leehosanganson.dev
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: chrome
+            port:
+              number: 3000
+  tls:
+  - hosts:
+    - chrome.homelab.leehosanganson.dev
+    secretName: chrome-tls

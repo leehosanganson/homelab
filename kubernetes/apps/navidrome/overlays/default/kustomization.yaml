@@ -1,6 +1,8 @@
 namespace: navidrome
 
 resources:
+  - navidrome-environment.yaml
+  - ingress.yaml
   - ../../base
   - secrets.yaml
 

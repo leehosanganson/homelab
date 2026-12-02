@@ -1,5 +1,6 @@
 namespace: actual-budget
 resources:
+  - ingress.yaml
   - ../../base
 
 patches:

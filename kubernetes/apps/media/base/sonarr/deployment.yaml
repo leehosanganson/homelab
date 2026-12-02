@@ -21,17 +21,32 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: sonarr
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           image: linuxserver/sonarr:4.0.20@sha256:c7d1df25e428da6c9ace05daea0d34e59522978a3843ea1944812f855af4086c
           ports:
             - containerPort: 8989
               name: http
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: sonarr-environment
+                  key: SONARR__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: sonarr-environment
+                  key: SONARR__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: sonarr-environment
+                  key: SONARR__TZ
           resources:
             requests:
               memory: 256Mi

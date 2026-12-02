@@ -20,17 +20,32 @@ spec:
         fsGroup: 1000
       containers:
         - name: bazarr
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           image: linuxserver/bazarr:1.6.2@sha256:832820dec70bce9e912c6eee7a95baf6551e03dbc63325a7208daaa455423752
           ports:
             - containerPort: 6767
               name: http
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: bazarr-environment
+                  key: BAZARR__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: bazarr-environment
+                  key: BAZARR__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: bazarr-environment
+                  key: BAZARR__TZ
           resources:
             requests:
               memory: 128Mi

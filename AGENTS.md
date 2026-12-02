@@ -86,7 +86,7 @@ All branching, PR raising, and issue creation follow the standards documented in
 2. **Make changes** — Implement the requested modifications on the branch.
 3. **Commit** — Create a commit with a descriptive message (e.g., `feat(immich): add backup cron job`).
 4. **Push** — Push the branch to the remote repository.
-5. **Open draft PR** — Run `gh pr create --draft` using the template at `.github/PULL_REQUEST_TEMPLATE.md`, filling in the **What**, **How to Test**, and **Impact** sections. The PR title should follow `TYPE(PROJECT): DESCRIPTION`.
+5. **Open draft PR** — Run `gh pr create --draft` using the template at `.github/PULL_REQUEST_TEMPLATE/new-pull-request.md`, filling in the **What**, **How to Test**, and **Impact** sections. The PR title should follow `TYPE(PROJECT): DESCRIPTION`.
 
 ### Rules for all workflows
 
