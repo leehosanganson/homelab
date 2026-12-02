@@ -1,5 +1,6 @@
 """Regression checks for the open-ended Renovate review context budget."""
 
+import importlib.util
 import json
 from pathlib import Path
 import unittest
@@ -30,6 +31,58 @@ class ReviewBudgetTests(unittest.TestCase):
         for name in ("dependency-reviewer", "general", "explore", "scout"):
             self.assertNotIn("steps", self.config["agent"][name])
             self.assertNotIn("maxSteps", self.config["agent"][name])
+
+
+class ReplayTargetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("review_target", ROOT / "scripts/renovate-review-target.py")
+        cls.target = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.target)
+
+    def pr(self):
+        return {
+            "number": 1364,
+            "state": "open",
+            "title": "dependency update",
+            "head": {"ref": "renovate/immich", "sha": "a" * 40, "repo": {"full_name": "owner/repo"}},
+            "base": {"repo": {"full_name": "owner/repo"}},
+        }
+
+    def test_accepts_exact_open_same_repository_renovate_head(self):
+        self.assertEqual(self.target.validate(self.pr(), "owner/repo", "1364"), "a" * 40)
+
+    def test_rejects_wrong_target_closed_fork_and_non_renovate(self):
+        for field, value in (("number", 99), ("state", "closed")):
+            pr = self.pr()
+            pr[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.target.validate(pr, "owner/repo", "1364")
+        for field, value in (("ref", "feature/test"), ("sha", "main"), ("repo", None), ("repo", {"full_name": "fork/repo"})):
+            pr = self.pr()
+            pr["head"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                self.target.validate(pr, "owner/repo", "1364")
+
+    def test_rejects_other_base_repository(self):
+        pr = self.pr()
+        pr["base"]["repo"]["full_name"] = "other/repo"
+        with self.assertRaises(ValueError):
+            self.target.validate(pr, "owner/repo", "1364")
+
+    def test_workflow_checks_out_base_before_running_trusted_code(self):
+        workflow = (ROOT / ".github/workflows/renovate-review.yml").read_text()
+        trusted_ref = "ref: ${{ github.event.pull_request.base.sha || github.workflow_sha }}"
+        self.assertIn(trusted_ref, workflow)
+        self.assertLess(workflow.index(trusted_ref), workflow.index("python3 scripts/renovate-review-target.py"))
+        self.assertIn("ref: ${{ steps.pr-details.outputs.sha }}", workflow)
+        self.assertIn("path: review-context", workflow)
+        self.assertEqual(workflow.count("persist-credentials: false"), 2)
+
+    def test_rejects_untrusted_number_syntax(self):
+        for number in ("0", "-1", "1/../../issues", "1364\\nother=value"):
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                self.target.validate(self.pr(), "owner/repo", number)
 
 
 if __name__ == "__main__":
