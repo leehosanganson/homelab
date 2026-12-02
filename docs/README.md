@@ -30,6 +30,7 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 - [runbooks/homelab-shutdown-startup.md](runbooks/homelab-shutdown-startup.md) — Whole-homelab planned shutdown and startup sequence with live-state safety gates
 - [runbooks/cluster-recovery.md](runbooks/cluster-recovery.md) — Recovery flow with Authentik gates and a CNPG stop boundary; requires a separate approved database recovery/cutover plan, not a validated end-to-end restore
 - [runbooks/cluster-migration-k3s-to-talos.md](runbooks/cluster-migration-k3s-to-talos.md) — Talos migration planning/reference procedure, not evidence that the configured K3s platform was migrated; recheck prerequisites and recovery gates
+- [manifest-validation.md](manifest-validation.md) — CI scope, direct-manifest regression policy and remaining validation limits
 - [runbooks/workflows-testing-validation.md](runbooks/workflows-testing-validation.md) — Testing & Validation procedures for PR branches in-cluster via FluxCD
 - [runbooks/authentik-sso.md](runbooks/authentik-sso.md) — Authentik sign-in, first administrator setup, backup verification, and access management
 - [runbooks/remote-browser.md](runbooks/remote-browser.md) — Remote browser profile cutover, access, and rollback
