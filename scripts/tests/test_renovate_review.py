@@ -89,5 +89,22 @@ class ReplayTargetTests(unittest.TestCase):
                 self.target.validate(self.pr(), "owner/repo", number)
 
 
+class DeliveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("delivery", ROOT / "scripts/renovate-review-delivery.py")
+        cls.delivery = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.delivery)
+
+    def test_requires_bot_comment_for_this_run_and_commit(self):
+        marker = "<!-- renovate-review:1:1:abc -->"
+        comment = {"user": {"login": "github-actions[bot]"}, "body": marker + "\\n## PR Review Summary\\nRecommendation: NO-GO"}
+        self.assertTrue(self.delivery.delivered([[comment]], marker))
+        self.assertFalse(self.delivery.delivered([], marker))
+        self.assertFalse(self.delivery.delivered([[comment]], "other-run"))
+        comment["user"]["login"] = "someone-else"
+        self.assertFalse(self.delivery.delivered([[comment]], marker))
+
+
 if __name__ == "__main__":
     unittest.main()
