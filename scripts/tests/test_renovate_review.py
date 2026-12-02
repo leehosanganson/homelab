@@ -29,6 +29,12 @@ class ReviewBudgetTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/renovate-review.yml").read_text()
         self.assertIn('"$HOME/.opencode/bin/opencode" --version', workflow)
 
+    def test_both_providers_allow_reasoning_and_final_review(self):
+        for provider in ("llama-cpp", "litellm"):
+            limits = self.config["provider"][provider]["models"]["unsloth/inkling-2-mini"]["limit"]
+            self.assertGreaterEqual(limits["output"], 8192)
+            self.assertEqual(limits["context"], SERVER_CONTEXT)
+
     def test_review_stays_open_ended(self):
         self.assertTrue(self.config["compaction"]["auto"])
         self.assertTrue(self.config["compaction"]["prune"])
