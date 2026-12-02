@@ -24,6 +24,10 @@ spec:
               protocol: TCP
           securityContext:
             allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           env:
             - name: QUARKUS_DATASOURCE_USERNAME
               valueFrom:

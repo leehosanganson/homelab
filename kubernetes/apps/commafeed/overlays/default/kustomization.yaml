@@ -1,4 +1,8 @@
 namespace: commafeed
 
 resources:
+  - db
+  - ingress.yaml
+  - secrets.yaml
+  - configmap.yaml
   - ../../base

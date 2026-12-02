@@ -46,7 +46,10 @@ spec:
                   name: n8n-env
                   key: password
             - name: N8N_RUNNERS_MODE
-              value: internal
+              valueFrom:
+                configMapKeyRef:
+                  name: n8n-environment
+                  key: N8N__N8N_RUNNERS_MODE
           resources:
             requests:
               memory: 512Mi

@@ -24,9 +24,11 @@ I'm also a [Kubestronaut](https://www.credly.com/badges/664b0259-2896-430d-a552-
   <img src="./docs/homelab-architecture/homelab-diagram.svg" alt="Homelab Architecture" width="100%" />
 </p>
 
-I run a 3-node HA Kubernetes cluster using k3s, with Ubuntu VMs handling the control plane and one GPU-enabled worker node doing the heavy lifting. Everything runs out of my Proxmox cluster, currently 2 Mini PCs and an old gaming PC. I picked k3s because it's lightweight enough that I can spin up replacement nodes from Proxmox whenever a machine needs more resources or gets swapped out.
+The repository configures a K3s Kubernetes platform on Proxmox, with declarative NixOS host configuration and GPU workloads. See [`nixos/`](nixos/), [`terraform/`](terraform/), and the production Kubernetes aggregates for configured state; the diagram and service lists are orientation material, not a live inventory. Node counts, host operating systems, and rollout status must be checked on the target system rather than inferred from older descriptions or migration plans.
 
-The newest addition to the cluster is a GPU node packed with an RTX 5060 Ti, not top-of-the-line, but more than enough to run local LLM inference and light model training. It's opened up a whole new world for running AI workflows and Agentic Coding locally. And if I ever need more compute, adding another GPU node to the cluster is pretty straightforward, so I can scale out and up without relying on anyone else's resources.
+Flux selects the application, infrastructure, and monitoring production aggregates in [`fluxcd/clusters/production/`](fluxcd/clusters/production/). These normally select each service's `overlays/default/` over its reusable `base/`; `default` is the overlay name used by production, not a separate environment. Some infrastructure components use a production-named overlay directly.
+
+Start with the [documentation index](docs/README.md), [service manifest standard](docs/service-manifest-standard.md), and [add-service runbook](docs/runbooks/add-service.md). The index marks historical or planning material and links authentication, testing, and recovery limits. Configuration in Git does not establish live availability or tested recovery.
 
 ## Infrastructure as Code
 

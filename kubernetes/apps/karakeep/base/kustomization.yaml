@@ -6,4 +6,3 @@ resources:
   - meilisearch-deployment.yaml
   - meilisearch-service.yaml
   - pvc.yaml
-  - ingress.yaml

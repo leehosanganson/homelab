@@ -20,7 +20,9 @@ spec:
       - n8n
       - navidrome
       - paperless
+      - remote-browser
       - syncthing
+      - termix
       - zotero
     includedResources:
       - deployments

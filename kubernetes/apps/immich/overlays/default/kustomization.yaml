@@ -1,9 +1,8 @@
 namespace: immich
 
 resources:
+  - db
   - ../../base
-  - backup-schedule.yaml
-  - backup-store.yaml
   - secrets.yaml
 
 configMapGenerator:

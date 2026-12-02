@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: syncthing-environment
+data:
+  SYNCTHING__PUID: '1000'
+  SYNCTHING__PGID: '1000'
+  SYNCTHING__TZ: Etc/UTC

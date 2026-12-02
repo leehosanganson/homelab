@@ -160,10 +160,14 @@ For workloads/PVCs that use `synology-retain` or `nfs-csi-retain` (both `reclaim
 | `n8n` | Deployment, PVC (database backed up separately via CNPG) |
 | `navidrome` | Deployment, config PVC (1Gi), NFS music PV/PVC |
 | `paperless` | Deployment, PVCs (database backed up separately via CNPG) |
+| `remote-browser` | Active Kasm home PVC; `kasm-home` selected for file-system backup; old unmounted Chrome claim has object metadata only |
 | `syncthing` | Deployment, config PVC (1Gi), NFS sync-data PV/PVC |
+| `termix` | Deployment and data PVC; `termix-pvc` selected for file-system backup |
 | `zotero` | Deployment, PVC (10Gi) |
 
 > **Note:** The `monitoring` namespace is intentionally excluded. Prometheus metrics are re-scraped after recovery, and Loki/Grafana/Uptime Kuma configurations are trivial to restore or rebuild.
+
+The application label `backups: enabled` does not select namespaces for this schedule. The explicit namespace list and volume annotations determine configured coverage. Newly included namespaces are protected only after a successful backup; verify the specific PodVolumeBackup objects and data before trusting recovery. A backup taken while an application is writing can be crash-consistent rather than application-consistent; confirm the application's required write-pause or export procedure and rehearse restoration to separate storage. Do not overwrite a live PVC to test restoration.
 
 ### 3.1 — List Available Backups
 
@@ -230,14 +234,14 @@ This repository does not have a validated replacement-Cluster name, service, or 
 
 | Cluster | Namespace | Barman Object Store | Azure Blob Path | Existing Cluster manifest (inventory) |
 |---------|-----------|--------------------|-----------------|--------------------------|
-| `immich-db` | `immich` | `immich-backup-storage` | `lhshomelabbackup/immich` | `kubernetes/apps/immich/base/db.yaml` |
+| `immich-db` | `immich` | `immich-backup-storage` | `lhshomelabbackup/immich` | `kubernetes/apps/immich/base/db/db.yaml` |
 | `n8n-db` | `n8n` | `n8n-backup-storage` | `lhshomelabbackup/n8n` | `kubernetes/apps/n8n/base/db/db.yaml` |
-| `paperless-db` | `paperless` | `paperless-backup-storage` | `lhshomelabbackup/paperless` | `kubernetes/apps/paperless-ngx/base/db.yaml` |
-| `commafeed-db` | `commafeed` | `commafeed-backup-storage` | `lhshomelabbackup/commafeed` | `kubernetes/apps/commafeed/base/db.yaml` |
-| `litellm-db` | `llm` | `litellm-backup-storage` | `lhshomelabbackup/litellm` | `kubernetes/apps/litellm/base/db.yaml` |
-| `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db.yaml` |
+| `paperless-db` | `paperless` | `paperless-backup-storage` | `lhshomelabbackup/paperless` | `kubernetes/apps/paperless-ngx/base/db/db.yaml` |
+| `commafeed-db` | `commafeed` | `commafeed-backup-storage` | `lhshomelabbackup/commafeed` | `kubernetes/apps/commafeed/base/db/db.yaml` |
+| `litellm-db` | `llm` | `litellm-backup-storage` | `lhshomelabbackup/litellm` | `kubernetes/apps/litellm/base/db/db.yaml` |
+| `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db/db.yaml` |
 | `authentik-db` | `authentik` | `authentik-backup-storage` | `lhshomelabbackup/authentik` | `kubernetes/infra/authentik/base/db/cluster.yaml` |
-| `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db.yaml` |
+| `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db/db.yaml` |
 
 Use the [replacement-database readiness procedure](cnpg-recovery-readiness.md) to prepare the required per-database plan. It produces a review package, not authorization to restore or cut over. No live restore rehearsal is recorded here.
 

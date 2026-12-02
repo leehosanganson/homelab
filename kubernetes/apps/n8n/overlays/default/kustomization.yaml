@@ -1,4 +1,8 @@
 namespace: n8n
 
 resources:
+  - n8n-environment.yaml
+  - db
+  - ingress.yaml
+  - configmap.yaml
   - ../../base

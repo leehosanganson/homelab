@@ -51,7 +51,7 @@ fix(opencode): correct timeout config
 
 ### PR Description template
 
-Use the template at `.github/PULL_REQUEST_TEMPLATE.md` which includes:
+Use the template at `.github/PULL_REQUEST_TEMPLATE/new-pull-request.md` which includes:
 
 - **What** — What changed and why (the problem solved or feature added)
 - **How to test** — Steps, commands, or UI actions to verify the change works

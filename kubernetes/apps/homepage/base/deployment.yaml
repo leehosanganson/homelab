@@ -34,7 +34,10 @@ spec:
             - containerPort: 3000
           env:
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: homepage.homelab.leehosanganson.dev
+              valueFrom:
+                configMapKeyRef:
+                  name: homepage-environment
+                  key: HOMEPAGE__HOMEPAGE_ALLOWED_HOSTS
           envFrom:
             - secretRef:
                 name: homepage-secrets
