@@ -1,5 +1,7 @@
 namespace: utility
 resources:
+  - homepage-environment.yaml
+  - ingress.yaml
   - ../../base
   - secrets.yaml
 configMapGenerator:

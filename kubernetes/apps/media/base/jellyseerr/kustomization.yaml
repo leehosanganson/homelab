@@ -1,6 +1,5 @@
 resources:
   - deployment.yaml
-  - ingress.yaml
   - pvc.yaml
   - service.yaml
 

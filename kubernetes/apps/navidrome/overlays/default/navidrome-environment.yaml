@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: navidrome-environment
+data:
+  NAVIDROME__ND_SCANNER_SCHEDULE: 5 * * * *
+  NAVIDROME__ND_LOGLEVEL: info
+  NAVIDROME__ND_SESSIONTIMEOUT: 24h
+  NAVIDROME__ND_BASEURL: /

@@ -35,13 +35,25 @@ spec:
               subPath: music
           env:
             - name: ND_SCANNER_SCHEDULE
-              value: "5 * * * *"
+              valueFrom:
+                configMapKeyRef:
+                  name: navidrome-environment
+                  key: NAVIDROME__ND_SCANNER_SCHEDULE
             - name: ND_LOGLEVEL
-              value: info
+              valueFrom:
+                configMapKeyRef:
+                  name: navidrome-environment
+                  key: NAVIDROME__ND_LOGLEVEL
             - name: ND_SESSIONTIMEOUT
-              value: 24h
+              valueFrom:
+                configMapKeyRef:
+                  name: navidrome-environment
+                  key: NAVIDROME__ND_SESSIONTIMEOUT
             - name: ND_BASEURL
-              value: /
+              valueFrom:
+                configMapKeyRef:
+                  name: navidrome-environment
+                  key: NAVIDROME__ND_BASEURL
             - name: ND_LASTFM_APIKEY
               valueFrom:
                 secretKeyRef:

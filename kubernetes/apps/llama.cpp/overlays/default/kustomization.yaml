@@ -1,6 +1,7 @@
 namespace: llm
 
 resources:
+  - ingress.yaml
   - ../../base
   - secrets.yaml
 

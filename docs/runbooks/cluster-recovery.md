@@ -234,14 +234,14 @@ This repository does not have a validated replacement-Cluster name, service, or 
 
 | Cluster | Namespace | Barman Object Store | Azure Blob Path | Existing Cluster manifest (inventory) |
 |---------|-----------|--------------------|-----------------|--------------------------|
-| `immich-db` | `immich` | `immich-backup-storage` | `lhshomelabbackup/immich` | `kubernetes/apps/immich/base/db.yaml` |
+| `immich-db` | `immich` | `immich-backup-storage` | `lhshomelabbackup/immich` | `kubernetes/apps/immich/base/db/db.yaml` |
 | `n8n-db` | `n8n` | `n8n-backup-storage` | `lhshomelabbackup/n8n` | `kubernetes/apps/n8n/base/db/db.yaml` |
-| `paperless-db` | `paperless` | `paperless-backup-storage` | `lhshomelabbackup/paperless` | `kubernetes/apps/paperless-ngx/base/db.yaml` |
-| `commafeed-db` | `commafeed` | `commafeed-backup-storage` | `lhshomelabbackup/commafeed` | `kubernetes/apps/commafeed/base/db.yaml` |
-| `litellm-db` | `llm` | `litellm-backup-storage` | `lhshomelabbackup/litellm` | `kubernetes/apps/litellm/base/db.yaml` |
-| `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db.yaml` |
+| `paperless-db` | `paperless` | `paperless-backup-storage` | `lhshomelabbackup/paperless` | `kubernetes/apps/paperless-ngx/base/db/db.yaml` |
+| `commafeed-db` | `commafeed` | `commafeed-backup-storage` | `lhshomelabbackup/commafeed` | `kubernetes/apps/commafeed/base/db/db.yaml` |
+| `litellm-db` | `llm` | `litellm-backup-storage` | `lhshomelabbackup/litellm` | `kubernetes/apps/litellm/base/db/db.yaml` |
+| `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db/db.yaml` |
 | `authentik-db` | `authentik` | `authentik-backup-storage` | `lhshomelabbackup/authentik` | `kubernetes/infra/authentik/base/db/cluster.yaml` |
-| `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db.yaml` |
+| `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db/db.yaml` |
 
 ### 4.1 — Pre-flight: Verify Barman Backups Exist
 

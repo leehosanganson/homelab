@@ -1,5 +1,8 @@
 namespace: karakeep
 resources:
+  - meilisearch-environment.yaml
+  - web-environment.yaml
+  - ingress.yaml
   - secrets.yaml
   - ../../base
 

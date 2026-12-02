@@ -1,10 +1,9 @@
 namespace: coder
 
 resources:
+  - db
   - ../../base
   - secrets.yaml
-  - backup-store.yaml
-  - backup-schedule.yaml
 
 configMapGenerator:
   - files:

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bazarr-environment
+data:
+  BAZARR__PUID: '1000'
+  BAZARR__PGID: '1000'
+  BAZARR__TZ: Etc/UTC

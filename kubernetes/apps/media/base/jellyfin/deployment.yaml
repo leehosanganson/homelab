@@ -22,7 +22,10 @@ spec:
               name: http
           env:
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: jellyfin-environment
+                  key: JELLYFIN__TZ
           resources:
             requests:
               memory: 512Mi

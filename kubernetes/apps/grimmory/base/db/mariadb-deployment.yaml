@@ -19,13 +19,25 @@ spec:
           image: lscr.io/linuxserver/mariadb:11.8.10@sha256:080593de5277bcd9264e0b4e374657a019fdf77e2688996d05269548e0cef3bd
           env:
             - name: PUID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: grimmory-mariadb-environment
+                  key: MARIADB__PUID
             - name: PGID
-              value: "1000"
+              valueFrom:
+                configMapKeyRef:
+                  name: grimmory-mariadb-environment
+                  key: MARIADB__PGID
             - name: TZ
-              value: "Etc/UTC"
+              valueFrom:
+                configMapKeyRef:
+                  name: grimmory-mariadb-environment
+                  key: MARIADB__TZ
             - name: MYSQL_DATABASE
-              value: "grimmory"
+              valueFrom:
+                configMapKeyRef:
+                  name: grimmory-mariadb-environment
+                  key: MARIADB__MYSQL_DATABASE
             - name: MYSQL_USER
               valueFrom:
                 secretKeyRef:
