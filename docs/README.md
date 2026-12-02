@@ -26,6 +26,7 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 - [runbooks/authentik-service-onboarding.md](runbooks/authentik-service-onboarding.md) — Onboarding services with native OIDC or Traefik Forward auth
 - [runbooks/hermes-dashboard.md](runbooks/hermes-dashboard.md) — Hermes Dashboard access, Authentik setup, and verification
 - [runbooks/cnpg-operator-adoption.md](runbooks/cnpg-operator-adoption.md) — Historical adoption record and version-specific upgrade guidance; check current configured and live versions before use
+- [runbooks/cnpg-recovery-readiness.md](runbooks/cnpg-recovery-readiness.md) — Prepare a database-specific replacement, verification and cutover review package; not an executable restore procedure
 - [runbooks/homelab-shutdown-startup.md](runbooks/homelab-shutdown-startup.md) — Whole-homelab planned shutdown and startup sequence with live-state safety gates
 - [runbooks/cluster-recovery.md](runbooks/cluster-recovery.md) — Recovery flow with Authentik gates and a CNPG stop boundary; requires a separate approved database recovery/cutover plan, not a validated end-to-end restore
 - [runbooks/cluster-migration-k3s-to-talos.md](runbooks/cluster-migration-k3s-to-talos.md) — Talos migration planning/reference procedure, not evidence that the configured K3s platform was migrated; recheck prerequisites and recovery gates

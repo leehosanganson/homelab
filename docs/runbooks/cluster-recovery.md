@@ -224,9 +224,9 @@ All PVCs must be `Bound` before proceeding. If a PVC is `Pending`, see [Velero P
 
 ## Phase 4 — CNPG Database Recovery
 
-CNPG 1.27.0 `bootstrap.recovery` bootstraps a **new Cluster** from a backup; it is not an in-place restore. Changing `spec.bootstrap` on an already initialized Cluster—including changing it from `initdb` to `recovery`—does not restore that Cluster's data. Do not make that change or reconcile a recovery bootstrap onto an initialized Cluster as a restore. See the [CNPG 1.27 recovery documentation](https://cloudnative-pg.io/docs/1.27/recovery/) for the version-specific behavior.
+The repository pins CNPG 1.28.4 with Barman Cloud plugin 0.7.0; confirm the live versions before planning recovery. CNPG 1.28 `bootstrap.recovery` bootstraps a **new Cluster** from a backup; it is not an in-place restore. Changing `spec.bootstrap` on an already initialized Cluster—including changing it from `initdb` to `recovery`—does not restore that Cluster's data. Do not make that change or reconcile a recovery bootstrap onto an initialized Cluster as a restore. See the [CNPG 1.28 recovery documentation](https://cloudnative-pg.io/docs/1.28/recovery/) for the version-specific behavior.
 
-The inventory below lists the repository's existing Cluster manifests; these are not recovery-mode manifests. App database resources are managed through `apps-production`; Authentik's Cluster is part of normal `infra-production`. CNPG 1.27.0 `bootstrap.recovery` creates a new Cluster and is not an in-place restore. This guide does not provide or authorize applying recovery settings to an existing Cluster or reconciling Authentik's normal `initdb` manifest when existing data needs recovery.
+The inventory below lists the repository's existing Cluster manifests; these are not recovery-mode manifests. App database resources are managed through `apps-production`; Authentik's Cluster is part of normal `infra-production`. CNPG 1.28 `bootstrap.recovery` creates a new Cluster and is not an in-place restore. This guide does not provide or authorize applying recovery settings to an existing Cluster or reconciling Authentik's normal `initdb` manifest when existing data needs recovery.
 
 This repository does not have a validated replacement-Cluster name, service, or cutover runbook. After the read-only backup and ObjectStore checks below, **stop**. Do not create, delete, or replace any Cluster, PVC, or database data until an explicit recovery plan covers a separate recovery Cluster, a unique WAL archive `serverName`, data verification, application database service/host cutover, and preservation or planned retirement of the original data.
 
@@ -242,6 +242,8 @@ This repository does not have a validated replacement-Cluster name, service, or 
 | `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db/db.yaml` |
 | `authentik-db` | `authentik` | `authentik-backup-storage` | `lhshomelabbackup/authentik` | `kubernetes/infra/authentik/base/db/cluster.yaml` |
 | `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db/db.yaml` |
+
+Use the [replacement-database readiness procedure](cnpg-recovery-readiness.md) to prepare the required per-database plan. It produces a review package, not authorization to restore or cut over. No live restore rehearsal is recorded here.
 
 ### 4.1 — Pre-flight: Verify Barman Backups Exist
 
@@ -259,7 +261,9 @@ az storage blob list \
   --num-results 1 \
   --query 'length(@)' -o tsv
 
-# Repeat with each container/server pair from the Cluster Inventory table, e.g.:
+# These are historical source names, not proof of the current archive.
+# Confirm each actual source serverName and recovery target first; see below.
+# Examples of historical container/server pairs:
 #   n8n + n8n-db-backup
 #   paperless + paperless-db-backup
 #   commafeed + commafeed-db-backup
@@ -268,6 +272,8 @@ az storage blob list \
 #   authentik + authentik-db-backup
 #   life-in-the-uk-quiz + life-in-the-uk-quiz-db-backup
 ```
+
+The listing checks only whether an object exists; it does not prove a usable base backup, a complete WAL chain, or coverage of the required recovery time. In particular, Immich currently archives under `immich-db-pg17`, while its `externalClusters` source still names `immich-db-backup`. Do not assume the historical source contains current writes. Confirm the source archive, backup metadata, PostgreSQL version and WAL coverage for the requested target before proceeding.
 
 If a CNPG pod already exists, you can also verify from inside the cluster:
 
