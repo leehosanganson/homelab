@@ -92,7 +92,7 @@
   "compaction": {
     "auto": true,
     "prune": true,
-    "reserved": 2048
+    "reserved": 12288
   },
   "provider": {
     "llama-cpp": {
@@ -102,7 +102,7 @@
         "baseURL": "https://llm.homelab.leehosanganson.dev/v1"
       },
       "models": {
-        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "output": 4096 } }
+        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "input": 60000, "output": 4096 } }
       }
     },
     "litellm": {
@@ -116,7 +116,7 @@
         "setCacheKey": true
       },
       "models": {
-        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "output": 4096 } }
+        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "input": 60000, "output": 4096 } }
       }
     },
     "opencode-go": {
