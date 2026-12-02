@@ -1,5 +1,18 @@
 namespace: llm
 
+patches:
+  - target:
+      kind: Deployment
+      name: litellm
+    patch: |-
+      - op: add
+        path: /spec/template/spec/tolerations
+        value:
+          - key: gpu
+            operator: Equal
+            value: "true"
+            effect: NoSchedule
+
 resources:
   - litellm-environment.yaml
   - ingress.yaml
