@@ -5,6 +5,21 @@ resources:
   - configmap.yaml
   - secrets.yaml
 
+patches:
+  - target:
+      kind: Deployment
+      name: chrome-runner
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: chrome-runner
+      spec:
+        template:
+          metadata:
+            annotations:
+              backup.velero.io/backup-volumes: kasm-home
+
 configMapGenerator:
   - name: remote-browser-kasmvnc
     files:

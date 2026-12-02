@@ -32,8 +32,7 @@ and memory requests and limits remain unchanged.
 The populated `kasm-home-pvc` is the sole Kasm runtime home; Kasm mounts it at
 `/home/kasm-user`. No init container or automatic seed/reseed exists. Preserve
 this claim. Before replacing it, back up the active Kasm home and verify the
-recovery plan. This runbook does not claim that a current Kasm-home backup
-exists.
+recovery plan. The production overlay selects the `kasm-home` volume for Velero file-system backup, and the daily schedule includes `remote-browser`. This is configured coverage, not evidence of a successful backup or restore. Verify a completed `PodVolumeBackup` for the active home and rehearse restoration to separate storage before relying on it. The old unmounted `chrome-runner-pvc` has no file-system backup through the running Kasm Pod.
 
 A pre-migration backup or snapshot, if available and verified, may restore only
 the old Chrome profile; it cannot recover changes made in the Kasm home.
