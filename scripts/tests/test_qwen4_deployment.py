@@ -77,6 +77,18 @@ class ModelDeploymentTests(unittest.TestCase):
         for provider in ("litellm", "llama-cpp"):
             self.assertEqual(set(config["provider"][provider]["models"]), {"local-model"})
 
+    def test_litellm_rollout_tracks_file_config(self):
+        overlay = ROOT / "kubernetes/apps/litellm/overlays/default"
+        documents = list(yaml.safe_load_all(subprocess.check_output(
+            ["kustomize", "build", str(overlay)], text=True,
+        )))
+        deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
+        annotations = deployment["spec"]["template"]["metadata"].get("annotations", {})
+        self.assertEqual(
+            annotations.get("checksum/config"),
+            hashlib.sha256((overlay / "config.yaml").read_bytes()).hexdigest(),
+        )
+
     def test_memory_placement_leaves_gpu_headroom(self):
         self.assertEqual(self.argument("--fit"), "on")
         self.assertGreaterEqual(int(self.argument("--fit-target")), 1536)
