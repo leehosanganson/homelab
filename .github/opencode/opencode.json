@@ -4,7 +4,7 @@
   "default_agent": "homelab",
   "agent": {
     "homelab": {
-      "model": "litellm/unsloth/inkling-2-mini",
+      "model": "litellm/local-model",
       "description": "Main entry point for homelab operations. Orchestrates context gathering, planning, and delegates implementation to native agents.",
       "mode": "primary",
       "prompt": "{file:../agents/homelab.md}",
@@ -45,7 +45,7 @@
       }
     },
     "dependency-reviewer": {
-      "model": "litellm/unsloth/inkling-2-mini",
+      "model": "litellm/local-model",
       "description": "Reviews Renovate dependency update PRs. Uses native explore for local context and web tools for external research.",
       "mode": "primary",
       "prompt": "{file:../agents/dependency-reviewer.md}",
@@ -77,15 +77,15 @@
       }
     },
     "general": {
-      "model": "litellm/unsloth/inkling-2-mini",
+      "model": "litellm/local-model",
       "mode": "subagent"
     },
     "explore": {
-      "model": "litellm/unsloth/inkling-2-mini",
+      "model": "litellm/local-model",
       "mode": "subagent"
     },
     "scout": {
-      "model": "litellm/unsloth/inkling-2-mini",
+      "model": "litellm/local-model",
       "mode": "subagent"
     }
   },
@@ -102,7 +102,7 @@
         "baseURL": "https://llm.homelab.leehosanganson.dev/v1"
       },
       "models": {
-        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "input": 60000, "output": 8192 } }
+        "local-model": { "limit": { "context": 65536, "input": 60000, "output": 8192 } }
       }
     },
     "litellm": {
@@ -116,7 +116,7 @@
         "setCacheKey": true
       },
       "models": {
-        "unsloth/inkling-2-mini": { "limit": { "context": 65536, "input": 60000, "output": 8192 } }
+        "local-model": { "limit": { "context": 65536, "input": 60000, "output": 8192 } }
       }
     },
     "opencode-go": {

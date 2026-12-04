@@ -4,9 +4,9 @@ model_list:
       mode: responses
     litellm_params:
       model: chatgpt/gpt-6.1-sol
-  - model_name: unsloth/inkling-2-mini
+  - model_name: local-model
     litellm_params:
-      model: openai/unsloth/inkling-2-mini
+      model: openai/local-model
       api_base: http://llm.llm.svc.cluster.local:80/v1
       api_key: not-required
 

@@ -31,7 +31,7 @@ class ReviewBudgetTests(unittest.TestCase):
 
     def test_both_providers_allow_reasoning_and_final_review(self):
         for provider in ("llama-cpp", "litellm"):
-            limits = self.config["provider"][provider]["models"]["unsloth/inkling-2-mini"]["limit"]
+            limits = self.config["provider"][provider]["models"]["local-model"]["limit"]
             self.assertGreaterEqual(limits["output"], 8192)
             self.assertEqual(limits["context"], SERVER_CONTEXT)
 

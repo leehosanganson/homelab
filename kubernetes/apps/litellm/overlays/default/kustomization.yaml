@@ -6,6 +6,14 @@ patches:
       name: litellm
     patch: |-
       - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          checksum/config: "f9ed523e1a2e8fcb5a81b880e649650682ca2c142609847615646201a8591375"
+  - target:
+      kind: Deployment
+      name: litellm
+    patch: |-
+      - op: add
         path: /spec/template/spec/tolerations
         value:
           - key: gpu
