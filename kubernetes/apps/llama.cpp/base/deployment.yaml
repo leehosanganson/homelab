@@ -19,44 +19,49 @@ spec:
         nvidia.com/gpu.present: "true"
       initContainers:
         - name: download-model
-          image: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
           command:
             - sh
             - -c
             - |
-              apt-get update -qq && \
-              apt-get install -y --no-install-recommends curl git && \
-              pip install -U huggingface_hub[hf_transfer] hf_transfer && \
-              export HF_HUB_ENABLE_HF_TRANSFER=1 && \
-              mkdir -p /models && \
-              if [ ! -f /models/Inkling-2-Mini-IQ4_NL.gguf ]; then \
-                hf download \
-                  austindixson/Inkling-2-Mini-IQ4_NL-GGUF \
-                  Inkling-2-Mini-IQ4_NL.gguf \
-                  --revision 0748950834cbbe40a7cba8a5162e551c4065f6a9 \
-                  --local-dir /models; \
-              fi && \
-              echo 'bd86380632247c3f39e4265a38490b0d365ef23a4f450bc96c1522220d485264  /models/Inkling-2-Mini-IQ4_NL.gguf' | sha256sum -c -
-          env:
-            - name: HF_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: hf-token-secret
-                  key: token
+              set -eu
+              model=Qwen4-35B-A3B-Q4_K_M.gguf
+              revision=139730111990ae9f6dee8c4660d15a3b7a127c95
+              checksum=064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea
+              cd /models
+              if [ ! -f "$model" ]; then
+                curl --fail --location --retry 3 --continue-at - \
+                  "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/$revision/$model" \
+                  --output "$model.partial"
+                if ! echo "$checksum  $model.partial" | sha256sum -c -; then
+                  rm -f "$model.partial"
+                  exit 1
+                fi
+                mv "$model.partial" "$model"
+              fi
+              echo "$checksum  $model" | sha256sum -c -
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
           volumeMounts:
             - name: model-storage
               mountPath: /models
           resources:
             requests:
-              memory: 20Gi
+              memory: 256Mi
             limits:
-              memory: 28Gi
+              memory: 1Gi
       containers:
         - name: llama-cpp
           image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
           args:
             - -m
-            - /models/Inkling-2-Mini-IQ4_NL.gguf
+            - /models/Qwen4-35B-A3B-Q4_K_M.gguf
             - --host
             - 0.0.0.0
             - --port
@@ -66,8 +71,14 @@ spec:
             - -np
             - "1"
             - --jinja
-            - -ngl
-            - "99"
+            - --fit
+            - "on"
+            - --fit-target
+            - "1536"
+            - --lazy-mode
+            - "on"
+            - --cache-ram
+            - "0"
             - -fa
             - "on"
             - -ctk
@@ -81,14 +92,34 @@ spec:
             - --temp
             - "1.0"
             - --top-p
-            - "1.0"
+            - "0.95"
             - --top-k
-            - "0"
+            - "20"
             - --min-p
             - "0.0"
             - --alias
             - "unsloth/inkling-2-mini"
 
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
           ports:
             - name: http
               containerPort: 8080
@@ -98,11 +129,11 @@ spec:
           resources:
             limits:
               cpu: "4"
-              memory: 20Gi
+              memory: 16Gi
               nvidia.com/gpu: "1"
             requests:
               cpu: "2"
-              memory: 4G
+              memory: 12Gi
               nvidia.com/gpu: "1"
       volumes:
         - name: model-storage

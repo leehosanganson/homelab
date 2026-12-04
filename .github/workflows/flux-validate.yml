@@ -12,6 +12,7 @@ on:
       - "scripts/k3s-cilium-acceptance.sh"
       - "scripts/tests/test_k3s_cilium_acceptance.sh"
       - "scripts/validate-manifest-policy.py"
+      - "scripts/tests/test_qwen4_deployment.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
   push:
@@ -24,6 +25,7 @@ on:
       - "scripts/k3s-cilium-acceptance.sh"
       - "scripts/tests/test_k3s_cilium_acceptance.sh"
       - "scripts/validate-manifest-policy.py"
+      - "scripts/tests/test_qwen4_deployment.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
 
@@ -86,6 +88,11 @@ jobs:
 
       - name: Test Cilium TCP probe outcomes
         run: python3 -m unittest discover -s scripts/tests -p test_cilium_tcp_probe.py
+
+      - name: Test local model deployment contracts and downloader
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 -m unittest discover -s scripts/tests -p test_qwen4_deployment.py
 
       - name: Lint kustomization files
         run: |
