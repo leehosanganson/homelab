@@ -63,6 +63,20 @@ class ModelDeploymentTests(unittest.TestCase):
         self.assertGreaterEqual(limits["output"], 8192)
         self.assertEqual(self.argument("-np"), "1")
 
+    def test_generic_model_routes_match_across_callers(self):
+        config = json.loads((ROOT / ".github/opencode/opencode.json").read_text())
+        routes = yaml.safe_load(
+            (ROOT / "kubernetes/apps/litellm/overlays/default/config.yaml").read_text()
+        )["model_list"]
+        self.assertEqual(self.argument("--alias"), "local-model")
+        self.assertNotIn("unsloth/inkling-2-mini", {item["model_name"] for item in routes})
+        route = next(item for item in routes if item["model_name"] == "local-model")
+        self.assertEqual(route["litellm_params"]["model"], "openai/local-model")
+        for agent in config["agent"].values():
+            self.assertEqual(agent["model"], "litellm/local-model")
+        for provider in ("litellm", "llama-cpp"):
+            self.assertEqual(set(config["provider"][provider]["models"]), {"local-model"})
+
     def test_memory_placement_leaves_gpu_headroom(self):
         self.assertEqual(self.argument("--fit"), "on")
         self.assertGreaterEqual(int(self.argument("--fit-target")), 1536)
