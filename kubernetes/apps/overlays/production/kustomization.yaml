@@ -16,7 +16,7 @@ resources:
   - ../../openwebui/overlays/default
   - ../../searxng/overlays/default
   - ../../paperless-ngx/overlays/default
-  - ../../llama.cpp/overlays/default
+  - ../../llama.cpp/overlays/trial-batch-64
   - ../../zotero-webdav/overlays/default
   - ../../navidrome/overlays/default
   - ../../immich/overlays/default
