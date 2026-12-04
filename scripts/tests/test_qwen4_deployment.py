@@ -100,6 +100,13 @@ class ModelDeploymentTests(unittest.TestCase):
         self.assertEqual(self.server["resources"]["limits"]["memory"], "16Gi")
         self.assertEqual(self.server["resources"]["requests"]["memory"], "12Gi")
 
+    def test_cpu_can_burst_without_changing_scheduling_reservation(self):
+        resources = self.server["resources"]
+        self.assertEqual(resources["requests"]["cpu"], "2")
+        self.assertNotIn("cpu", resources["limits"])
+        self.assertEqual(resources["requests"]["nvidia.com/gpu"], "1")
+        self.assertEqual(resources["limits"]["nvidia.com/gpu"], "1")
+
     def test_containers_are_nonroot_and_service_has_health_gates(self):
         for container in self.pod["containers"] + self.pod["initContainers"]:
             context = container["securityContext"]
