@@ -43,6 +43,8 @@ spec:
             - configMapRef:
                 name: commafeed-configmap
           resources:
+            requests:
+              memory: "320Mi"
             limits:
               memory: "512Mi"
       restartPolicy: Always

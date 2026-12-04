@@ -70,8 +70,10 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
           resources:
+            requests:
+              memory: "192Mi"
             limits:
-              memory: "512Mi"
+              memory: "384Mi"
       volumes:
         - name: mariadb-config
           persistentVolumeClaim:
