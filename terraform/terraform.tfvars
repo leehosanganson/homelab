@@ -96,7 +96,6 @@ nodes = {
   }
   "k3s-ctrl-02" = {
     node      = "pve03"
-    migrate   = true
     vm_id     = 109
     cores     = 4
     memory    = 4096
