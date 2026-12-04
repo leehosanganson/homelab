@@ -34,6 +34,7 @@ variable "nodes" {
     memory    = number # RAM in MiB
     disk_size = number # Root disk size in GiB
     datastore = string # Proxmox storage pool for the disk (e.g. local-lvm)
+    migrate   = optional(bool, false)
     additional_network_devices = optional(list(object({
       bridge      = string               # Proxmox network bridge (e.g. vmbr30 or vmbr0v30)
       model       = string               # NIC model (e.g. virtio)

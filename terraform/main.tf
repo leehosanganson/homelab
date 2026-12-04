@@ -3,6 +3,7 @@ resource "proxmox_virtual_environment_vm" "nixos" {
 
   name      = each.key
   node_name = each.value.node
+  migrate   = each.value.migrate
   vm_id     = each.value.vm_id
 
   on_boot = true
