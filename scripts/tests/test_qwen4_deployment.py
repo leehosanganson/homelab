@@ -20,8 +20,9 @@ class ModelDeploymentTests(unittest.TestCase):
             ["kustomize", "build", str(ROOT / "kubernetes/apps/llama.cpp/overlays/default")],
             text=True,
         )
+        cls.documents = list(yaml.safe_load_all(rendered))
         cls.deployment = next(
-            doc for doc in yaml.safe_load_all(rendered) if doc["kind"] == "Deployment"
+            doc for doc in cls.documents if doc["kind"] == "Deployment"
         )
         cls.pod = cls.deployment["spec"]["template"]["spec"]
         cls.server = cls.pod["containers"][0]
@@ -39,6 +40,19 @@ class ModelDeploymentTests(unittest.TestCase):
         self.assertIn(".partial", script)
         self.assertNotIn("apt-get", script)
         self.assertEqual(self.argument("-m"), "/models/Qwen4-35B-A3B-Q4_K_M.gguf")
+
+    def test_fresh_block_volume_preserves_old_cache(self):
+        claims = {doc["metadata"]["name"]: doc for doc in self.documents
+                  if doc["kind"] == "PersistentVolumeClaim"}
+        self.assertIn("llm-model-cache-pvc", claims)
+        claim = claims["llm-model-cache-qwen4-pvc"]
+        self.assertEqual(claim["spec"]["storageClassName"], "synology-retain")
+        self.assertEqual(claim["spec"]["accessModes"], ["ReadWriteOnce"])
+        self.assertEqual(self.pod["volumes"][0]["persistentVolumeClaim"]["claimName"],
+                         "llm-model-cache-qwen4-pvc")
+        self.assertEqual(self.pod["securityContext"]["fsGroup"], 1000)
+        script = self.pod["initContainers"][0]["command"][-1]
+        self.assertLess(script.index("mktemp"), script.index("curl --fail"))
 
     def test_ci_alias_and_context_budget_remain_compatible(self):
         config = json.loads((ROOT / ".github/opencode/opencode.json").read_text())

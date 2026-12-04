@@ -17,6 +17,9 @@ spec:
       runtimeClassName: nvidia
       nodeSelector:
         nvidia.com/gpu.present: "true"
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
       initContainers:
         - name: download-model
           image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a328222479b6f95db0ffc1a3c2410d0f9cfaf86303b0966beb3e0a29daad5e9c
@@ -29,6 +32,8 @@ spec:
               revision=139730111990ae9f6dee8c4660d15a3b7a127c95
               checksum=064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea
               cd /models
+              probe=$(mktemp .write-check.XXXXXX)
+              rm "$probe"
               if [ ! -f "$model" ]; then
                 curl --fail --location --retry 3 --continue-at - \
                   "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/$revision/$model" \
@@ -138,4 +143,4 @@ spec:
       volumes:
         - name: model-storage
           persistentVolumeClaim:
-            claimName: llm-model-cache-pvc
+            claimName: llm-model-cache-qwen4-pvc
