@@ -2,6 +2,10 @@
 
 Start with local validation before merging to `main`. In-cluster tests need a verified isolated target or explicit approval for the whole-production exception below.
 
+## Qwen4 performance trials
+
+Use the [same-context Qwen4 trial procedure](qwen4-performance-trials.md) for CPU preflight, batch-size comparisons, and opt-in MTP preparation. Trial overlays retain production identities and do not establish isolation. VM maintenance and live trial activation require the stated approval gates.
+
 ## Cilium network acceptance
 
 Use the [Cilium acceptance checks](k3s-cilium-acceptance-tests.md) to verify cross-node DNS, Service and Pod-IP access, and allowed/denied Mini-QR TCP paths. The runner removes its temporary namespace and verifies cleanup. `--connectivity-only` skips policy-denial checks and is not sufficient for policy changes.

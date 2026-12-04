@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-cpp
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: download-mtp
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:aeea46f3c9140f5d63c15a17a3386499980b60ad993b683a562a48417b037085
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              model=mtp-Qwen4-35B-A3B-Q4_0.gguf
+              revision=06c1bf24df22f0045948928730f4ac8169a81f30
+              checksum=8dd9648352fd1f95c83998acac8850aa993dc24ced00209708212c1aa08a35a1
+              cd /models
+              probe=$(mktemp .write-check.XXXXXX)
+              rm "$probe"
+              if [ ! -f "$model" ]; then
+                curl --fail --location --retry 3 --continue-at - \
+                  "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/$revision/$model" \
+                  --output "$model.partial"
+                if ! echo "$checksum  $model.partial" | sha256sum -c -; then
+                  rm -f "$model.partial"
+                  exit 1
+                fi
+                mv "$model.partial" "$model"
+              fi
+              echo "$checksum  $model" | sha256sum -c -
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: model-storage
+              mountPath: /models
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 1Gi
