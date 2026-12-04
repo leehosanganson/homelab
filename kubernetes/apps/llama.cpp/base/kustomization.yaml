@@ -1,5 +1,4 @@
 resources:
   - deployment.yaml
   - service.yaml
-  - pvc.yaml
   - model-pvc.yaml

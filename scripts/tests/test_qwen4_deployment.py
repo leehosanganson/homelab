@@ -41,10 +41,10 @@ class ModelDeploymentTests(unittest.TestCase):
         self.assertNotIn("apt-get", script)
         self.assertEqual(self.argument("-m"), "/models/Qwen4-35B-A3B-Q4_K_M.gguf")
 
-    def test_fresh_block_volume_preserves_old_cache(self):
+    def test_active_block_volume_excludes_retired_cache(self):
         claims = {doc["metadata"]["name"]: doc for doc in self.documents
                   if doc["kind"] == "PersistentVolumeClaim"}
-        self.assertIn("llm-model-cache-pvc", claims)
+        self.assertNotIn("llm-model-cache-pvc", claims)
         claim = claims["llm-model-cache-qwen4-pvc"]
         self.assertEqual(claim["spec"]["storageClassName"], "synology-retain")
         self.assertEqual(claim["spec"]["accessModes"], ["ReadWriteOnce"])
