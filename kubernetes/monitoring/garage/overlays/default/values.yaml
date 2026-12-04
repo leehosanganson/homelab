@@ -30,9 +30,9 @@ persistence:
 resources:
   requests:
     cpu: 100m
-    memory: 512Mi
+    memory: 128Mi
   limits:
-    memory: 2Gi
+    memory: 512Mi
 
 # The prometheus chart in this repo uses annotations rather than ServiceMonitor.
 monitoring:

@@ -48,6 +48,8 @@ spec:
             - name: bookdrop
               mountPath: /bookdrop
           resources:
+            requests:
+              memory: "640Mi"
             limits:
               memory: "1Gi"
           livenessProbe:

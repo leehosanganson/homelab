@@ -18,6 +18,8 @@ spec:
           ports:
             - containerPort: 80
           resources:
+            requests:
+              memory: "32Mi"
             limits:
-              memory: "128Mi"
+              memory: "64Mi"
               cpu: "500m"

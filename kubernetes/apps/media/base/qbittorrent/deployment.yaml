@@ -35,9 +35,9 @@ spec:
               name: qbit-web-ui
           resources:
             requests:
-              memory: "512Mi"
+              memory: "128Mi"
             limits:
-              memory: "2Gi"
+              memory: "512Mi"
           env:
             - name: PUID
               valueFrom:
