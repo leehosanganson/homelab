@@ -103,7 +103,7 @@ spec:
             - --min-p
             - "0.0"
             - --alias
-            - "unsloth/inkling-2-mini"
+            - "local-model"
 
           securityContext:
             runAsNonRoot: true
