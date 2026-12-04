@@ -3,3 +3,13 @@ resources:
 
 patches:
   - path: patch-mtp-download.yaml
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/26
+        value: "128"
+      - op: replace
+        path: /spec/template/spec/containers/0/args/26
+        value: "32"

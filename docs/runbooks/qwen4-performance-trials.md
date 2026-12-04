@@ -1,6 +1,6 @@
 # Test Qwen4 performance without reducing context
 
-Use this procedure to compare CPU instructions, prompt batch size, and MTP speculative decoding while retaining the current 65,536-token single-slot contract. These are unmeasured candidates, not production recommendations. The trial overlays are not referenced by production. They render the same resource identities, ingress, secrets, and storage as production: they are **not isolated environments** and must not be applied alongside the live service.
+Use this procedure to compare CPU instructions, prompt batch size, and MTP speculative decoding while retaining the current 65,536-token single-slot contract. Physical batch 128 is now the production default after same-context trials: five warm 42,616-input-token requests with 32 output tokens, seed 42, temperature zero, and prefix reuse disabled had median total times of 150.8 seconds versus 376.7 seconds at batch 32. This synthetic prompt-heavy result does not establish a universal generation speedup. MTP was slower on the matched medium workload and remains disabled. The procedures below describe the original batch-32 comparison; MTP overlays explicitly retain that historical control, and the batch-128 trial path is a compatibility alias for default. The trial overlays are not referenced by production. They render the same resource identities, ingress, secrets, and storage as production: they are **not isolated environments** and must not be applied alongside the live service.
 
 ## Plan and acceptance criteria
 
@@ -24,7 +24,7 @@ Read-only inspection on 2026-12-04 identified VM 131, `k3s-gpu-01`, on `pve03`; 
 
 ## 2. Batch trials
 
-1. Render `kustomize build kubernetes/apps/llama.cpp/overlays/trial-batch-64` and then `trial-batch-128`. Each changes only `-ub 32` to 64 or 128. The JSON patch tests the old value before replacing it, and automated tests compare the complete resource set. The logical batch remains 512.
+1. Render `kustomize build kubernetes/apps/llama.cpp/overlays/trial-batch-64` and then `trial-batch-128`. The default is now `-ub 128`; the batch-64 overlay changes only that value to 64, and the batch-128 overlay is a compatibility alias for default. For a new comparison against the historical batch-32 control, prepare a separately reviewed override. The JSON patch tests the old value before replacing it, and automated tests compare the complete resource set. The logical batch remains 512.
 2. Select one candidate through the approved deployment path, never by applying these production-identity overlays as an isolated service. Record actual allocations: larger batches can cause automatic fitting to move target weights back to CPU. Verify the context and one slot again.
 3. Compare prompt processing and generation separately. If memory failures, startup failures, worse placement, or slower total tasks occur, restore the recorded baseline through the approved Git delivery path. Keep CPU settings fixed throughout these comparisons.
 
