@@ -1,0 +1,20 @@
+resources:
+  - ../trial-mtp-prepare
+
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --spec-type
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: draft-mtp
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --spec-draft-model
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: /models/mtp-Qwen4-35B-A3B-Q4_0.gguf

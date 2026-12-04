@@ -14,6 +14,8 @@ on:
       - "scripts/tests/test_k3s_cilium_acceptance.sh"
       - "scripts/validate-manifest-policy.py"
       - "scripts/tests/test_qwen4_deployment.py"
+      - "scripts/tests/test_qwen4_trials.py"
+      - "scripts/qwen4-cpu-preflight.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
   push:
@@ -28,6 +30,8 @@ on:
       - "scripts/tests/test_k3s_cilium_acceptance.sh"
       - "scripts/validate-manifest-policy.py"
       - "scripts/tests/test_qwen4_deployment.py"
+      - "scripts/tests/test_qwen4_trials.py"
+      - "scripts/qwen4-cpu-preflight.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
 
@@ -94,7 +98,7 @@ jobs:
       - name: Test local model deployment contracts and downloader
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          python3 -m unittest discover -s scripts/tests -p test_qwen4_deployment.py
+          python3 -m unittest discover -s scripts/tests -p 'test_qwen4*.py'
 
       - name: Lint kustomization files
         run: |
