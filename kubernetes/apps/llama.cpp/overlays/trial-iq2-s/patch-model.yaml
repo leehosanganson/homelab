@@ -1,0 +1,46 @@
+- op: replace
+  path: /spec/template/spec/initContainers/0/command
+  value:
+  - sh
+  - -c
+  - |
+    set -eu
+    revision=85a51187d937d87d799be9a10fa30732ee31432c
+    cd /models
+    missing=0
+    for shard in 00001 00002; do
+      file=Qwen4-35B-A3B-UD-IQ2_S-$shard-of-00002.gguf
+      if [ ! -f "$file" ]; then
+        case "$shard" in
+          00001) missing=$((missing + 14020075616));;
+          00002) missing=$((missing + 11520258240));;
+        esac
+      fi
+    done
+    if [ "$missing" -gt 0 ]; then
+      available_kb=$(df -Pk . | awk 'NR==2 {print $4}')
+      available_inodes=$(df -Pi . | awk 'NR==2 {print $4}')
+      test "$available_kb" -ge $(((missing + 1073741824 + 1023) / 1024))
+      test "$available_inodes" -ge 3
+    fi
+    for shard in 00001 00002; do
+      file=Qwen4-35B-A3B-UD-IQ2_S-$shard-of-00002.gguf
+      case "$shard" in
+        00001) checksum=532ceb5d5b32f90d3a75abc52d574440c1eef7bc4b8c32449e26bd33865157fc;;
+        00002) checksum=419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4;;
+      esac
+      if [ ! -f "$file" ]; then
+        curl --fail --location --retry 3 --continue-at - \
+          "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/$revision/UD-IQ2_S/$file" \
+          --output "$file.partial"
+        if ! echo "$checksum  $file.partial" | sha256sum -c -; then
+          rm -f "$file.partial"
+          exit 1
+        fi
+        mv "$file.partial" "$file"
+      fi
+      echo "$checksum  $file" | sha256sum -c -
+    done
+- op: replace
+  path: /spec/template/spec/containers/0/args/1
+  value: /models/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf

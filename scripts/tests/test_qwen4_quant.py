@@ -1,0 +1,79 @@
+"""Check quantization trial isolation and real downloader failure paths."""
+import copy
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+SHA = ["532ceb5d5b32f90d3a75abc52d574440c1eef7bc4b8c32449e26bd33865157fc", "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"]
+
+
+def render(name):
+    return list(yaml.safe_load_all(subprocess.check_output(
+        ["kustomize", "build", str(ROOT / "kubernetes/apps/llama.cpp/overlays" / name)], text=True)))
+
+
+def pod(docs):
+    return next(d for d in docs if d["kind"] == "Deployment")["spec"]["template"]["spec"]
+
+
+class QuantTests(unittest.TestCase):
+    def test_only_model_path_and_downloader_change(self):
+        baseline, candidate = render("default"), render("trial-iq2-s")
+        before, after = pod(baseline), pod(candidate)
+        args = after["containers"][0]["args"]
+        self.assertEqual(args[1], "/models/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf")
+        args[1] = before["containers"][0]["args"][1]
+        script = after["initContainers"][0]["command"][-1]
+        for value in SHA + ["85a51187d937d87d799be9a10fa30732ee31432c", "unsloth/Qwen4-35B-A3B-GGUF"]:
+            self.assertIn(value, script)
+        after["initContainers"][0]["command"] = copy.deepcopy(before["initContainers"][0]["command"])
+        self.assertEqual(candidate, baseline)
+
+    def test_downloader_failure_and_resume_contracts(self):
+        script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
+        payload = b"quant fixture"
+        for sha in SHA:
+            script = script.replace(sha, hashlib.sha256(payload).hexdigest())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = script.replace("cd /models", f'cd "{root}"')
+            for name, body in {
+                "df": '#!/bin/sh\necho "Filesystem blocks Used Available Use Mounted"\necho "fake 999999999 0 ${FREE:-999999999} 0 ."\n',
+                "curl": '''#!/usr/bin/env python3
+import os,sys
+from pathlib import Path
+p=Path(sys.argv[sys.argv.index('--output')+1])
+with Path('calls').open('a') as f:f.write('download\\n')
+if os.environ.get('INTERRUPT'):
+ p.write_bytes(b'quant');sys.exit(18)
+if os.environ.get('CORRUPT'):p.write_bytes(b'bad')
+else:p.write_bytes(b'quant fixture')
+''',
+            }.items():
+                path = root / name
+                path.write_text(body)
+                path.chmod(0o755)
+            def run(**settings):
+                return subprocess.run(["sh", "-c", script], env={**os.environ, "PATH": directory + ":" + os.environ["PATH"], **settings}, capture_output=True).returncode
+            self.assertNotEqual(run(FREE="0"), 0)
+            self.assertFalse((root / "calls").exists())
+            self.assertNotEqual(run(INTERRUPT="1"), 0)
+            self.assertEqual(len(list(root.glob("*.partial"))), 1)
+            self.assertFalse(list(root.glob("*.gguf")))
+            self.assertNotEqual(run(CORRUPT="1"), 0)
+            self.assertFalse(list(root.glob("*.partial")))
+            self.assertEqual(run(), 0)
+            files = list(root.glob("*.gguf"))
+            self.assertEqual(len(files), 2)
+            calls = (root / "calls").read_text()
+            self.assertEqual(run(), 0)
+            self.assertEqual((root / "calls").read_text(), calls)
+            files[0].write_bytes(b"bad cached file")
+            self.assertNotEqual(run(), 0)
+            self.assertEqual(files[0].read_bytes(), b"bad cached file")
+            self.assertEqual((root / "calls").read_text(), calls)
