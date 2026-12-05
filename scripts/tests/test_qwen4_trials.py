@@ -22,6 +22,8 @@ class TrialTests(unittest.TestCase):
             )))
 
         baseline = render("default")
+        server = next(d for d in baseline if d["kind"] == "Deployment")["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(server["args"][server["args"].index("-ub") + 1], "128")
         for batch in (64, 128):
             with self.subTest(batch=batch):
                 candidate = render(f"trial-batch-{batch}")
@@ -29,7 +31,7 @@ class TrialTests(unittest.TestCase):
                 actual = next(d for d in candidate if d["kind"] == "Deployment")
                 args = actual["spec"]["template"]["spec"]["containers"][0]["args"]
                 self.assertEqual(args[args.index("-ub") + 1], str(batch))
-                args[args.index("-ub") + 1] = "32"
+                args[args.index("-ub") + 1] = "128"
                 self.assertEqual(candidate, baseline)
                 self.assertEqual(actual, expected)
 
