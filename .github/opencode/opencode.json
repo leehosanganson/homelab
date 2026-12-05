@@ -111,12 +111,15 @@
       "options": {
         "baseURL": "https://litellm.leehosanganson.dev",
         "apiKey": "{env:LITELLM_KEY}",
-        "timeout": 600000,
+        "timeout": 1200000,
         "chunkTimeout": 60000,
         "setCacheKey": true
       },
       "models": {
-        "local-model": { "limit": { "context": 65536, "input": 60000, "output": 8192 } }
+        "local-model": {
+          "limit": { "context": 65536, "input": 60000, "output": 8192 },
+          "options": { "reasoningEffort": "low" }
+        }
       }
     },
     "opencode-go": {

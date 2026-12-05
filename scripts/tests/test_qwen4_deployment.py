@@ -77,6 +77,20 @@ class ModelDeploymentTests(unittest.TestCase):
         for provider in ("litellm", "llama-cpp"):
             self.assertEqual(set(config["provider"][provider]["models"]), {"local-model"})
 
+    def test_local_route_timeout_matches_client_without_changing_other_routes(self):
+        config = json.loads((ROOT / ".github/opencode/opencode.json").read_text())
+        gateway = yaml.safe_load(
+            (ROOT / "kubernetes/apps/litellm/overlays/default/config.yaml").read_text()
+        )
+        for route in gateway["model_list"]:
+            params = route["litellm_params"]
+            if route["model_name"] == "local-model":
+                self.assertEqual(params.get("timeout"),
+                                 config["provider"]["litellm"]["options"]["timeout"] / 1000)
+            else:
+                self.assertNotIn("timeout", params)
+        self.assertEqual(gateway["litellm_settings"]["request_timeout"], 600)
+
     def test_litellm_rollout_tracks_file_config(self):
         overlay = ROOT / "kubernetes/apps/litellm/overlays/default"
         documents = list(yaml.safe_load_all(subprocess.check_output(
