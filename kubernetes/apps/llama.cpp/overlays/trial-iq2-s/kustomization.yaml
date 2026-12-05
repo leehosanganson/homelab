@@ -1,0 +1,7 @@
+resources:
+  - ../default
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    path: patch-model.yaml
