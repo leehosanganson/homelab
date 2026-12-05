@@ -8,7 +8,7 @@ patches:
       - op: add
         path: /spec/template/metadata/annotations
         value:
-          checksum/config: "f9ed523e1a2e8fcb5a81b880e649650682ca2c142609847615646201a8591375"
+          checksum/config: "2cd59e9210d56dc401b1195c8f1530501e0ae730df6aec8c8fd7d219c5cdb9e2"
   - target:
       kind: Deployment
       name: litellm

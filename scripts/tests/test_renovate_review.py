@@ -35,6 +35,20 @@ class ReviewBudgetTests(unittest.TestCase):
             self.assertGreaterEqual(limits["output"], 8192)
             self.assertEqual(limits["context"], SERVER_CONTEXT)
 
+    def test_local_review_uses_low_reasoning_without_disabling_thinking(self):
+        provider, model = self.config["agent"]["dependency-reviewer"]["model"].split("/", 1)
+        options = self.config["provider"][provider]["models"][model]["options"]
+        self.assertEqual(options["reasoningEffort"], "low")
+
+    def test_request_allows_full_output_at_observed_decode_speed(self):
+        provider, model = self.config["agent"]["dependency-reviewer"]["model"].split("/", 1)
+        settings = self.config["provider"][provider]
+        # Observed long request: 92 seconds of prefill, about 8.5 output tokens/s.
+        required_ms = (92 + settings["models"][model]["limit"]["output"] / 8.5) * 1000
+        self.assertGreaterEqual(settings["options"]["timeout"], required_ms)
+        self.assertLessEqual(settings["options"]["timeout"], 20 * 60 * 1000)
+        self.assertEqual(settings["options"]["chunkTimeout"], 60000)
+
     def test_review_stays_open_ended(self):
         self.assertTrue(self.config["compaction"]["auto"])
         self.assertTrue(self.config["compaction"]["prune"])
