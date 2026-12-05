@@ -20,8 +20,18 @@
     if [ "$missing" -gt 0 ]; then
       available_kb=$(df -Pk . | awk 'NR==2 {print $4}')
       available_inodes=$(df -Pi . | awk 'NR==2 {print $4}')
-      test "$available_kb" -ge $(((missing + 1073741824 + 1023) / 1024))
-      test "$available_inodes" -ge 3
+      required_kb=$(((missing + 1073741824 + 1023) / 1024))
+      if [ "$available_kb" -lt "$required_kb" ]; then
+        echo "Insufficient model storage: need $required_kb KiB, have $available_kb" >&2
+        exit 1
+      fi
+      # Btrfs reports zero inode counts because it allocates inodes dynamically.
+      if [ "$available_inodes" -gt 0 ] && [ "$available_inodes" -lt 3 ]; then
+        echo "Insufficient model storage inodes: $available_inodes" >&2
+        exit 1
+      fi
+      probe=$(mktemp .quant-write-check.XXXXXX)
+      rm "$probe"
     fi
     for shard in 00001 00002; do
       file=Qwen4-35B-A3B-UD-IQ2_S-$shard-of-00002.gguf

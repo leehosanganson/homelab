@@ -43,7 +43,7 @@ class QuantTests(unittest.TestCase):
             root = Path(directory)
             script = script.replace("cd /models", f'cd "{root}"')
             for name, body in {
-                "df": '#!/bin/sh\necho "Filesystem blocks Used Available Use Mounted"\necho "fake 999999999 0 ${FREE:-999999999} 0 ."\n',
+                "df": '#!/bin/sh\necho "Filesystem blocks Used Available Use Mounted"\ncase "$1" in -Pi) free=${INODES:-999999999};; *) free=${FREE:-999999999};; esac\necho "fake 999999999 0 $free 0 ."\n',
                 "curl": '''#!/usr/bin/env python3
 import os,sys
 from pathlib import Path
@@ -67,7 +67,7 @@ else:p.write_bytes(b'quant fixture')
             self.assertFalse(list(root.glob("*.gguf")))
             self.assertNotEqual(run(CORRUPT="1"), 0)
             self.assertFalse(list(root.glob("*.partial")))
-            self.assertEqual(run(), 0)
+            self.assertEqual(run(INODES="0"), 0)
             files = list(root.glob("*.gguf"))
             self.assertEqual(len(files), 2)
             calls = (root / "calls").read_text()
