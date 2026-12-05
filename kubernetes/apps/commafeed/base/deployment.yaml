@@ -18,7 +18,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: commafeed
-          image: athou/commafeed:7.5.3-postgresql@sha256:20974df5b3841cbcb42109cbff5729efa26ae598bf6c62d544e0e88e6cb9df28
+          image: athou/commafeed:7.6.2-postgresql@sha256:570a7fc9c094c02452c6d8a73d29167355d94ca94436dcc302c26b9c86662336
           ports:
             - containerPort: 8082
               protocol: TCP
