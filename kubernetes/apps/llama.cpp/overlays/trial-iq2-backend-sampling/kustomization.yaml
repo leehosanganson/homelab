@@ -1,0 +1,10 @@
+resources:
+  - ../trial-iq2-s
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --backend-sampling
