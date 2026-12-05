@@ -9,6 +9,7 @@ model_list:
       model: openai/local-model
       api_base: http://llm.llm.svc.cluster.local:80/v1
       api_key: not-required
+      timeout: 1200
 
 general_settings:
   disable_env_credential_login: true

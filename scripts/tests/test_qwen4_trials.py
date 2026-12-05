@@ -35,6 +35,20 @@ class TrialTests(unittest.TestCase):
                 self.assertEqual(candidate, baseline)
                 self.assertEqual(actual, expected)
 
+    def test_ram_loading_trial_changes_only_regular_weight_loading(self):
+        def render(name):
+            return list(yaml.safe_load_all(subprocess.check_output(
+                ["kustomize", "build", str(ROOT / "kubernetes/apps/llama.cpp/overlays" / name)],
+                text=True,
+            )))
+        baseline = render("default")
+        candidate = render("trial-ram-loading")
+        server = next(d for d in candidate if d["kind"] == "Deployment")["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(server["args"][-2:], ["--load-mode", "none"])
+        self.assertEqual(server["args"][server["args"].index("--lazy-mode") + 1], "on")
+        del server["args"][-2:]
+        self.assertEqual(candidate, baseline)
+
     def test_mtp_preparation_preserves_target_and_verifies_sidecar(self):
         documents = list(yaml.safe_load_all(subprocess.check_output(
             ["kustomize", "build", str(ROOT / "kubernetes/apps/llama.cpp/overlays/trial-mtp-prepare")],
