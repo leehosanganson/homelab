@@ -41,6 +41,13 @@ class QuantTests(unittest.TestCase):
         args.pop()
         self.assertEqual(candidate, baseline)
 
+    def test_four_threads_changes_only_explicit_thread_settings(self):
+        baseline, candidate = render("trial-iq2-s"), render("trial-iq2-four-threads")
+        args = pod(candidate)["containers"][0]["args"]
+        self.assertEqual(args[-4:], ["--threads", "4", "--threads-batch", "8"])
+        del args[-4:]
+        self.assertEqual(candidate, baseline)
+
     def test_downloader_failure_and_resume_contracts(self):
         script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
         payload = b"quant fixture"

@@ -1,0 +1,19 @@
+resources:
+  - ../trial-iq2-s
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --threads
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "4"
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --threads-batch
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "8"
