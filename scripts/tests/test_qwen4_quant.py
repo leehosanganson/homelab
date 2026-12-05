@@ -34,6 +34,13 @@ class QuantTests(unittest.TestCase):
         after["initContainers"][0]["command"] = copy.deepcopy(before["initContainers"][0]["command"])
         self.assertEqual(candidate, baseline)
 
+    def test_backend_sampling_changes_only_sampling_flag(self):
+        baseline, candidate = render("trial-iq2-s"), render("trial-iq2-backend-sampling")
+        args = pod(candidate)["containers"][0]["args"]
+        self.assertEqual(args[-1], "--backend-sampling")
+        args.pop()
+        self.assertEqual(candidate, baseline)
+
     def test_downloader_failure_and_resume_contracts(self):
         script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
         payload = b"quant fixture"
