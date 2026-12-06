@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: mini-qr
-          image: ghcr.io/lyqht/mini-qr:v0.32.0@sha256:bca2ac7ccbec8899e6e9a6b91d45d0286238fa0fccf357fa10ca9640d2d09916
+          image: ghcr.io/lyqht/mini-qr:v0.35.0@sha256:249da719bc23d3c69ccb40696b1f4ea9931ac482585f37993296fb4b152dd197
           ports:
             - containerPort: 8080
           securityContext:
