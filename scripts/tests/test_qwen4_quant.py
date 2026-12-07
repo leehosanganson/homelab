@@ -68,6 +68,16 @@ class QuantTests(unittest.TestCase):
         args[14] = "768"
         self.assertEqual(candidate, baseline)
 
+    def test_resident_embeddings_only_disable_lazy_rows_and_mapping(self):
+        baseline, candidate = render("trial-iq2-f16-mtp"), render("trial-iq2-resident-embeddings")
+        args = pod(candidate)["containers"][0]["args"]
+        self.assertEqual(args[15:17], ["--lazy-mode", "off"])
+        self.assertEqual(args[-2:], ["--load-mode", "none"])
+        self.assertEqual(pod(candidate)["containers"][0]["resources"]["limits"]["memory"], "16Gi")
+        del args[-2:]
+        args[16] = "on"
+        self.assertEqual(candidate, baseline)
+
     def test_downloader_failure_and_resume_contracts(self):
         script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
         payload = b"quant fixture"

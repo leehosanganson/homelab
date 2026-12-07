@@ -17,7 +17,7 @@ resources:
   - ../../openwebui/overlays/default
   - ../../searxng/overlays/default
   - ../../paperless-ngx/overlays/default
-  - ../../llama.cpp/overlays/trial-iq2-f16-mtp
+  - ../../llama.cpp/overlays/trial-iq2-resident-embeddings
   - ../../zotero-webdav/overlays/default
   - ../../navidrome/overlays/default
   - ../../immich/overlays/default
