@@ -21,3 +21,4 @@ resources:
   - authentik.yaml
   - cilium.yaml
   - csi-driver-nfs.yaml
+  - langfuse.yaml

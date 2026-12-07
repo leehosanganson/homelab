@@ -1,0 +1,27 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: langfuse
+spec:
+  interval: 1m
+  install:
+    timeout: 15m
+  upgrade:
+    timeout: 15m
+    strategy:
+      name: RemediateOnFailure
+    remediation:
+      strategy: rollback
+      retries: 1
+      remediateLastFailure: true
+  chart:
+    spec:
+      chart: langfuse
+      version: 2.3.3
+      sourceRef:
+        kind: HelmRepository
+        name: langfuse
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: langfuse-values

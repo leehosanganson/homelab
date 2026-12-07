@@ -1,0 +1,35 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: langfuse-db
+  labels:
+    db: langfuse-db
+spec:
+  instances: 1
+  resources:
+    requests:
+      memory: 192Mi
+  storage:
+    size: 5Gi
+    storageClass: synology-retain
+  monitoring:
+    enablePodMonitor: true
+  bootstrap:
+    initdb:
+      database: langfuse
+      owner: langfuse
+      secret:
+        name: langfuse-db-env
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: langfuse-backup-storage
+        serverName: langfuse-db-backup
+  externalClusters:
+    - name: clusterBackup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: langfuse-backup-storage
+          serverName: langfuse-db-backup
