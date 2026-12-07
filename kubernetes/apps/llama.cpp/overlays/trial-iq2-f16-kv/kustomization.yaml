@@ -1,0 +1,28 @@
+resources:
+  - ../trial-iq2-s
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/13
+        value: --fit-target
+      - op: test
+        path: /spec/template/spec/containers/0/args/14
+        value: "1536"
+      - op: replace
+        path: /spec/template/spec/containers/0/args/14
+        value: "768"
+      - op: test
+        path: /spec/template/spec/containers/0/args/22
+        value: q4_0
+      - op: replace
+        path: /spec/template/spec/containers/0/args/22
+        value: f16
+      - op: test
+        path: /spec/template/spec/containers/0/args/24
+        value: q4_0
+      - op: replace
+        path: /spec/template/spec/containers/0/args/24
+        value: f16

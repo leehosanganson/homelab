@@ -48,6 +48,16 @@ class QuantTests(unittest.TestCase):
         del args[-4:]
         self.assertEqual(candidate, baseline)
 
+    def test_f16_kv_changes_only_cache_types_and_fit_margin(self):
+        baseline, candidate = render("trial-iq2-s"), render("trial-iq2-f16-kv")
+        before, after = pod(baseline)["containers"][0]["args"], pod(candidate)["containers"][0]["args"]
+        changed = {i: (b, a) for i, (b, a) in enumerate(zip(before, after)) if b != a}
+        self.assertEqual(len(before), len(after))
+        self.assertEqual(changed, {14: ("1536", "768"), 22: ("q4_0", "f16"), 24: ("q4_0", "f16")})
+        self.assertEqual([after[i - 1] for i in changed], ["--fit-target", "-ctk", "-ctv"])
+        pod(candidate)["containers"][0]["args"] = before
+        self.assertEqual(candidate, baseline)
+
     def test_downloader_failure_and_resume_contracts(self):
         script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
         payload = b"quant fixture"
