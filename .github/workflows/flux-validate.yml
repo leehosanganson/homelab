@@ -18,6 +18,9 @@ on:
       - "scripts/qwen4-cpu-preflight.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
+      - "scripts/litellm-anthropic-auth.py"
+      - "scripts/test_litellm_anthropic_auth.py"
+      - "kubernetes/apps/litellm/overlays/default/anthropic-refresh.py"
   push:
     branches:
       - main
@@ -34,6 +37,9 @@ on:
       - "scripts/qwen4-cpu-preflight.py"
       - "scripts/cilium_tcp_probe.py"
       - "scripts/tests/test_cilium_tcp_probe.py"
+      - "scripts/litellm-anthropic-auth.py"
+      - "scripts/test_litellm_anthropic_auth.py"
+      - "kubernetes/apps/litellm/overlays/default/anthropic-refresh.py"
 
 permissions:
   contents: read
@@ -99,6 +105,10 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           python3 -m unittest discover -s scripts/tests -p 'test_qwen4*.py'
+
+      - name: Test Claude subscription auth and refresh helpers
+        run: |
+          python3 -m unittest scripts.test_litellm_anthropic_auth scripts.tests.test_litellm_anthropic_refresh
 
       - name: Lint kustomization files
         run: |

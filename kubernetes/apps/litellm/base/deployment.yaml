@@ -32,6 +32,8 @@ spec:
               mountPath: /tmp/prometheus-multiproc
             - name: chatgpt-tokens
               mountPath: /tokens/chatgpt
+            - name: anthropic-tokens
+              mountPath: /tokens/anthropic
           envFrom:
             - configMapRef:
                 name: litellm-env
@@ -69,3 +71,7 @@ spec:
         - name: chatgpt-tokens
           persistentVolumeClaim:
             claimName: litellm-chatgpt-tokens-pvc
+        - name: anthropic-tokens
+          secret:
+            secretName: litellm-anthropic-secret
+            optional: true

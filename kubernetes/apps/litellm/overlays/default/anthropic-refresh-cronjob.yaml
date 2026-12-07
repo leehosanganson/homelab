@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: litellm-anthropic-refresh
+  namespace: llm
+spec:
+  # Refresh well before the hourly access-token turnover. The grant store key is
+  # only read when the token is near expiry, so idle runs are a no-op.
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: litellm-anthropic-refresher
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+            - name: refresh
+              image: python:3.12-slim
+              command:
+                - python3
+                - /app/anthropic-refresh.py
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              env:
+                - name: ANTHROPIC_REFRESH_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: litellm-anthropic-secret
+                      key: refresh-token
+                - name: ANTHROPIC_EXPIRES_AT
+                  valueFrom:
+                    secretKeyRef:
+                      name: litellm-anthropic-secret
+                      key: expires-at
+                - name: LITELLM_MODEL_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: litellm-anthropic-secret
+                      key: model-id
+                - name: LITELLM_PROXY_URL
+                  valueFrom:
+                    configMapKeyRef:
+                      name: litellm-anthropic-refresh-config
+                      key: PROXY_URL
+                - name: LITELLM_MASTER_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: litellm-secrets
+                      key: primary-key
+                - name: PYTHONDONTWRITEBYTECODE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: litellm-anthropic-refresh-config
+                      key: PYTHONDONTWRITEBYTECODE
+              volumeMounts:
+                - name: refresh-script
+                  mountPath: /app/anthropic-refresh.py
+                  subPath: anthropic-refresh.py
+                - name: tmp
+                  mountPath: /tmp
+          restartPolicy: Never
+          volumes:
+            - name: refresh-script
+              configMap:
+                name: litellm-anthropic-refresh-script
+            - name: tmp
+              emptyDir: {}

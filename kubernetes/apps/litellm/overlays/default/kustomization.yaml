@@ -27,6 +27,8 @@ resources:
   - db
   - ../../base
   - secrets.yaml
+  - anthropic-secret-rbac.yaml
+  - anthropic-refresh-cronjob.yaml
 
 configMapGenerator:
   - name: litellm-config
@@ -35,6 +37,12 @@ configMapGenerator:
   - name: litellm-env
     envs:
       - config.env
+  - name: litellm-anthropic-refresh-config
+    envs:
+      - anthropic-refresh.env
+  - name: litellm-anthropic-refresh-script
+    files:
+      - anthropic-refresh.py
 
 generatorOptions:
   disableNameSuffixHash: true

@@ -6,3 +6,7 @@
 nixos/keys/*/etc/ssh/bootstrap-vm
 nixos/keys/*/home/*/.ssh/id_ed25519
 
+
+# Python bytecode caches
+__pycache__/
+*.pyc
