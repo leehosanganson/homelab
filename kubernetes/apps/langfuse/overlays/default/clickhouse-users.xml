@@ -1,0 +1,12 @@
+<clickhouse>
+    <users>
+        <default>
+            <password remove="1"/>
+            <password from_env="CLICKHOUSE_DEFAULT_PASSWORD"/>
+            <networks>
+                <ip>::/0</ip>
+            </networks>
+            <access_management>1</access_management>
+        </default>
+    </users>
+</clickhouse>

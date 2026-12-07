@@ -153,3 +153,15 @@ spec:
       defaultRequest:
         cpu: 25m
         memory: 128Mi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-resource-requests
+  namespace: langfuse
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 25m
+        memory: 128Mi

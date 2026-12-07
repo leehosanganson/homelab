@@ -1,0 +1,127 @@
+langfuse:
+  salt:
+    secretKeyRef:
+      name: langfuse-secrets
+      key: salt
+  encryptionKey:
+    secretKeyRef:
+      name: langfuse-secrets
+      key: encryption-key
+  nextauth:
+    url: https://langfuse.homelab.leehosanganson.dev
+    secret:
+      secretKeyRef:
+        name: langfuse-secrets
+        key: nextauth-secret
+
+  features:
+    telemetryEnabled: false
+    # The admin user, org, and project are created headlessly from the
+    # LANGFUSE_INIT_* variables below, so public sign-up stays closed.
+    signUpDisabled: true
+
+  additionalEnvFrom:
+    - configMapRef:
+        name: langfuse-env
+    - secretRef:
+        name: langfuse-init
+
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+    hosts:
+      - host: langfuse.homelab.leehosanganson.dev
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      enabled: true
+      secretName: langfuse-homelab-tls
+
+  web:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+  worker:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        memory: 1Gi
+
+# CloudNativePG cluster defined in base/db/cluster.yaml.
+postgresql:
+  deploy: false
+  host: langfuse-db-rw
+  port: 5432
+  auth:
+    username: langfuse
+    database: langfuse
+    existingSecret: langfuse-db-env
+    secretKeys:
+      userPasswordKey: password
+
+# Single-node ClickHouse StatefulSet defined in base/db/.
+clickhouse:
+  deploy: false
+  host: langfuse-clickhouse
+  auth:
+    username: default
+    existingSecret: langfuse-secrets
+    existingSecretKey: clickhouse-password
+  cluster:
+    enabled: false
+
+redis:
+  deploy: true
+  dataStorage:
+    requestedSize: 1Gi
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# In-cluster Garage (monitoring namespace) instead of the bundled SeaweedFS.
+s3:
+  deploy: false
+  bucket: langfuse
+  region: garage
+  endpoint: http://garage.monitoring.svc.cluster.local:3900
+  forcePathStyle: true
+  accessKeyId:
+    secretKeyRef:
+      name: langfuse-garage-s3-credentials
+      key: access-key-id
+  secretAccessKey:
+    secretKeyRef:
+      name: langfuse-garage-s3-credentials
+      key: secret-access-key
+  eventUpload:
+    prefix: events/
+  # Browsers download exports through presigned URLs, which cannot reach the
+  # cluster-internal Garage endpoint. The chart always configures media upload,
+  # so traces that attach media will fail to show it in the UI.
+  batchExport:
+    enabled: false
+  mediaUpload:
+    prefix: media/

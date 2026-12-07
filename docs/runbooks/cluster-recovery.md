@@ -239,6 +239,7 @@ This repository does not have a validated replacement-Cluster name, service, or 
 | `paperless-db` | `paperless` | `paperless-backup-storage` | `lhshomelabbackup/paperless` | `kubernetes/apps/paperless-ngx/base/db/db.yaml` |
 | `commafeed-db` | `commafeed` | `commafeed-backup-storage` | `lhshomelabbackup/commafeed` | `kubernetes/apps/commafeed/base/db/db.yaml` |
 | `litellm-db` | `llm` | `litellm-backup-storage` | `lhshomelabbackup/litellm` | `kubernetes/apps/litellm/base/db/db.yaml` |
+| `langfuse-db` | `langfuse` | `langfuse-backup-storage` | `lhshomelabbackup/langfuse` | `kubernetes/apps/langfuse/base/db/cluster.yaml` |
 | `coder-db` | `coder` | `coder-backup-storage` | `lhshomelabbackup/coder` | `kubernetes/apps/coder/base/db/db.yaml` |
 | `authentik-db` | `authentik` | `authentik-backup-storage` | `lhshomelabbackup/authentik` | `kubernetes/infra/authentik/base/db/cluster.yaml` |
 | `life-in-the-uk-quiz-db` | `life-in-the-uk-quiz` | `life-in-the-uk-quiz-backup-storage` | `lhshomelabbackup/life-in-the-uk-quiz` | `kubernetes/apps/life-in-the-uk-quiz/base/db/db.yaml` |
@@ -268,6 +269,7 @@ az storage blob list \
 #   paperless + paperless-db-backup
 #   commafeed + commafeed-db-backup
 #   litellm + litellm-db-backup
+#   langfuse + langfuse-db-backup
 #   coder + coder-db-backup
 #   authentik + authentik-db-backup
 #   life-in-the-uk-quiz + life-in-the-uk-quiz-db-backup

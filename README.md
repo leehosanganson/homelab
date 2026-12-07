@@ -72,6 +72,7 @@ The entire homelab is provisioned and configured using a fully declarative IaC a
 | :--------------------------------------------------------------------------------------------------------: | ------------------------------------------------------ | ---------------------------------------------------------- |
 |           <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/llama-cpp.png" height="32" />            | [llama.cpp](https://github.com/ggerganov/llama2.cpp)   | LLM Inferencing Engine                                     |
 |     <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/litlellm.png" height="32" />     | [LiteLLM](https://github.com/BerriAI/litellm)          | LLM Gateway for local LLM servers & other cloud providers. |
+|        <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/langfuse.png" height="32" />        | [Langfuse](https://github.com/langfuse/langfuse)       | LLM tracing and evaluation for agents and skills           |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/open-webui-light.png" height="32" /> | [Open WebUI](https://github.com/open-webui/open-webui) | Frontend Chat interface connected to LiteLLM               |
 |               <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/searxng.png" height="32" />                | [SearXNG](https://github.com/searxng/searxng)          | Privacy-respecting metasearch engine for AI web search     |
 

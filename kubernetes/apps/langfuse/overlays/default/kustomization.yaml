@@ -1,0 +1,27 @@
+namespace: langfuse
+
+resources:
+  - ../../base
+  - db
+  - secrets.yaml
+
+configMapGenerator:
+  - name: langfuse-values
+    files:
+      - values.yaml
+    options:
+      labels:
+        helm.toolkit.fluxcd.io/watch: "true"
+  - name: langfuse-env
+    envs:
+      - config.env
+  - name: langfuse-clickhouse-env
+    envs:
+      - clickhouse.env
+  - name: langfuse-clickhouse-config
+    files:
+      - clickhouse-config.xml
+      - clickhouse-users.xml
+
+generatorOptions:
+  disableNameSuffixHash: true

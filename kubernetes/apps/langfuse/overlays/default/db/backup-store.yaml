@@ -1,0 +1,21 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: langfuse-backup-storage
+spec:
+  configuration:
+    destinationPath: https://lhshomelabbackup.blob.core.windows.net/langfuse
+    azureCredentials:
+      storageAccount:
+        name: langfuse-backup-env
+        key: storage-account-name
+      storageSasToken:
+        name: langfuse-backup-env
+        key: blob-sas
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  retentionPolicy: 7d
+  instanceSidecarConfiguration:
+    retentionPolicyIntervalSeconds: 86400

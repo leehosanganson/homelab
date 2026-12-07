@@ -9,6 +9,7 @@ resources:
   - ../../home-assistant/overlays/default
   - ../../it-tools/overlays/default
   - ../../karakeep/overlays/default
+  - ../../langfuse/overlays/default
   - ../../litellm/overlays/default
   - ../../media/overlays/default
   - ../../minecraft/overlays/default
