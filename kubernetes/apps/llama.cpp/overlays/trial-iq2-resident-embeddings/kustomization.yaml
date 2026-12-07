@@ -1,0 +1,22 @@
+resources:
+  - ../trial-iq2-f16-mtp
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/15
+        value: --lazy-mode
+      - op: test
+        path: /spec/template/spec/containers/0/args/16
+        value: "on"
+      - op: replace
+        path: /spec/template/spec/containers/0/args/16
+        value: "off"
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --load-mode
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: none
