@@ -1,0 +1,19 @@
+resources:
+  - ../trial-iq2-f16-kv
+patches:
+  - target:
+      kind: Deployment
+      name: llama-cpp
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/14
+        value: "768"
+      - op: replace
+        path: /spec/template/spec/containers/0/args/14
+        value: "256"
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --spec-type
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: draft-mtp

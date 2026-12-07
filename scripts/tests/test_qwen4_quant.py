@@ -58,6 +58,16 @@ class QuantTests(unittest.TestCase):
         pod(candidate)["containers"][0]["args"] = before
         self.assertEqual(candidate, baseline)
 
+    def test_embedded_mtp_adds_only_speculation_and_fit_margin(self):
+        baseline, candidate = render("trial-iq2-f16-kv"), render("trial-iq2-f16-mtp")
+        args = pod(candidate)["containers"][0]["args"]
+        self.assertEqual(args[-2:], ["--spec-type", "draft-mtp"])
+        self.assertNotIn("--spec-draft-model", args)
+        self.assertEqual(args[13:15], ["--fit-target", "256"])
+        del args[-2:]
+        args[14] = "768"
+        self.assertEqual(candidate, baseline)
+
     def test_downloader_failure_and_resume_contracts(self):
         script = pod(render("trial-iq2-s"))["initContainers"][0]["command"][-1]
         payload = b"quant fixture"
