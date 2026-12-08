@@ -59,17 +59,48 @@ defaultRules:
     KubeControllerManagerDown: true
     KubeProxyDown: true
 
+# K3s runs etcd, the API server and the scheduler in one process, so the
+# kubelet endpoint on control nodes (and the scheduler job, which scrapes
+# that same endpoint) also return every apiserver_* and etcd_* series. Those
+# copies were ~150k of 377k head series. Rules and dashboards read them from
+# job="apiserver" only. The lists below repeat the chart defaults, because
+# setting metricRelabelings replaces them.
+kubelet:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (apiserver|etcd|apiextensions|aggregator|scheduler|workqueue|kubeproxy)_.+
+
+# The API server's largest histograms that no rule or dashboard reads.
+kubeApiServer:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: apiserver_watch_events_dispatch_duration_seconds_bucket;(0\.0005|0\.005|0\.025|0\.05|0\.25|0\.5|2\.5)
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (etcd_request_duration_seconds|apiserver_request_body_size_bytes|apiserver_watch_list_duration_seconds|apiserver_watch_cache_read_wait_seconds|apiserver_response_sizes|apiserver_watch_events_sizes)_bucket
+
 prometheus:
   additionalRulesForClusterRole:
     - apiGroups: [""]
       resources: ["nodes/proxy"]
       verbs: ["get"]
   prometheusSpec:
+    # Sized for ~175k head series after the drops above (1.4Gi at 377k).
     resources:
       requests:
-        memory: 4Gi
+        memory: 1280Mi
       limits:
-        memory: 5Gi
+        memory: 3Gi
     retention: 60d
     retentionSize: 130GB
     storageSpec:
@@ -98,6 +129,11 @@ prometheus:
         relabel_configs:
           - target_label: instance
             replacement: k3s-ctrl-04
+        # This is ctrl-04's whole k3s registry; keep only the scheduler's own series.
+        metric_relabel_configs:
+          - action: keep
+            source_labels: [__name__]
+            regex: (scheduler|rest_client|workqueue|leader_election|process|go)_.+
         tls_config:
           ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
         static_configs:
