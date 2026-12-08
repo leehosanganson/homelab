@@ -11,7 +11,7 @@ nodes = {
     node      = "pve01"
     vm_id     = 201
     cores     = 2
-    memory    = 2048
+    memory    = 1024
     disk_size = 20
     datastore = "local-lvm"
   }
@@ -19,7 +19,7 @@ nodes = {
     node      = "pve04"
     vm_id     = 202
     cores     = 2
-    memory    = 2048
+    memory    = 1024
     disk_size = 20
     datastore = "local-lvm"
   }
@@ -27,7 +27,7 @@ nodes = {
     node      = "pve03"
     vm_id     = 203
     cores     = 2
-    memory    = 2048
+    memory    = 1024
     disk_size = 20
     datastore = "local-lvm",
   }
@@ -35,7 +35,7 @@ nodes = {
     node      = "pve01"
     vm_id     = 302
     cores     = 1
-    memory    = 2048
+    memory    = 1536
     disk_size = 15
     datastore = "local-lvm"
     additional_network_devices = [
@@ -58,7 +58,7 @@ nodes = {
     node      = "pve01"
     vm_id     = 102
     cores     = 2
-    memory    = 2048
+    memory    = 1024
     disk_size = 20
     datastore = "local-lvm"
   }
@@ -66,7 +66,7 @@ nodes = {
     node      = "pve01"
     vm_id     = 211
     cores     = 2
-    memory    = 2048
+    memory    = 1536
     disk_size = 20
     datastore = "local-lvm"
   }
@@ -74,7 +74,7 @@ nodes = {
     node      = "pve04"
     vm_id     = 103
     cores     = 2
-    memory    = 2048
+    memory    = 1024
     disk_size = 20
     datastore = "local-lvm"
   }
@@ -82,7 +82,7 @@ nodes = {
     node      = "pve04"
     vm_id     = 212
     cores     = 2
-    memory    = 2048
+    memory    = 1536
     disk_size = 20
     datastore = "local-lvm"
   }
