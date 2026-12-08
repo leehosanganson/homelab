@@ -133,7 +133,7 @@ Gates:
 - The realistic 43,831-token prompt and the short coding prompt, both without thinking, are re-measured with three warm repeats and 512 output tokens, and the synthetic 22, 12,009 and 60,009 set is rerun.
 - Tool call, retrieval and streaming checks pass.
 
-Roll back with a reviewed PR that changes the production resource entry back to `../../llama.cpp/overlays/trial-iq2-f16-mtp`, then run `flux reconcile source git flux-system -n flux-system` and `flux reconcile kustomization apps-production -n flux-system`. Do this if any gate fails or a neighbouring pod is OOM-killed or evicted. If MTP is later judged harmful on realistic loads, select `trial-iq2-f16-kv`.
+Roll back with a reviewed PR that changes the production resource entry back to `../../llama.cpp/overlays/trial-iq2-f16-mtp`, then run `flux reconcile source git flux-system -n flux-system` and `flux reconcile kustomization apps-production -n flux-system`. Do this if any gate fails or a neighbouring pod is OOM-killed or evicted. That target was correct while this trial was being gated. Since the results above, the safer fallback for host memory pressure is `trial-iq2-f16-kv`, which needs no extra RAM. `trial-iq2-f16-mtp` returns to on-demand table reads, which measured 15 to 41 tokens/s on real long prompts. If MTP is later judged harmful on realistic loads, select `trial-iq2-f16-kv`.
 
 Resident embedding results:
 
