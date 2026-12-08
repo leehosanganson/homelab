@@ -134,12 +134,4 @@ nodes = {
     disk_size = 250
     datastore = "local-lvm"
   }
-  "k3s-work-04" = {
-    node      = "pve02"
-    vm_id     = 110
-    cores     = 8
-    memory    = 16384
-    disk_size = 250
-    datastore = "local-lvm"
-  }
 }

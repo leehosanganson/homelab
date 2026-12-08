@@ -51,8 +51,8 @@ class CiliumHostMarkTest(unittest.TestCase):
             self.assertEqual(rule[rule.index("-j") + 1], "nixos-fw-accept")
             sources.add(rule[rule.index("-s") + 1])
             subprocess.run(["iptables-translate", *rule[1:]], check=True, capture_output=True)
-        self.assertEqual(len(lines), 7)
-        self.assertEqual(sources, {"192.168.1.131", "192.168.1.151", "192.168.1.152", "192.168.1.154", "192.168.1.157", "192.168.1.158", "192.168.1.159"})
+        self.assertEqual(len(lines), 6)
+        self.assertEqual(sources, {"192.168.1.131", "192.168.1.151", "192.168.1.152", "192.168.1.154", "192.168.1.157", "192.168.1.158"})
 
     def test_stop_removes_only_the_managed_rule(self):
         lines = [line for line in self.commands["stop"].splitlines() if COMMENT in line]
