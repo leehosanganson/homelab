@@ -135,6 +135,18 @@ Gates:
 
 Roll back with a reviewed PR that changes the production resource entry back to `../../llama.cpp/overlays/trial-iq2-f16-mtp`, then run `flux reconcile source git flux-system -n flux-system` and `flux reconcile kustomization apps-production -n flux-system`. Do this if any gate fails or a neighbouring pod is OOM-killed or evicted. If MTP is later judged harmful on realistic loads, select `trial-iq2-f16-kv`.
 
+Resident embedding results:
+
+- **Startup.** The pod became Ready in about 4 minutes 15 seconds with 0 restarts. Cgroup anonymous memory was 11,928,907,776 bytes, and `file_mapped` fell from 2.43 GB to 0.40 GB. There were no `max` or `oom` events. Node `MemAvailable` was 3.4 GB after start and 2.6 GB after the runs. GPU use was 15,213 MiB after start and 15,329 MiB after the runs.
+- **Gate deviation.** The buffer-type gate was not met as written: at the default verbosity the log printed no buffer-type line and no `prefetch` line. The anonymous-memory figure and near-zero disk reads are consistent with a resident table. Whether it sits in pinned `CUDA_Host` or pageable `CPU` memory is still unverified.
+- **Neighbours.** No neighbouring pod on `k3s-gpu-01` terminated after the rollout. The only recent termination, the gpu-operator at 23:01Z, predates the merge.
+- **Real long prompt.** On the same 43,831-token prompt (512 output tokens, temperature 0, no thinking), three runs generated 97.7, 98.1 and 101.71 tokens/s, a mean of about 99.2, with draft acceptance of 0.39, 0.39 and 0.41. That compares with 15 to 41 under lazy reads. Disk reads during the requests were 2.0, 0.3 and 0.0 MiB. The two logged runs processed prompts at 1,394 and 1,385 tokens/s.
+- **Short coding prompt.** It generated 129.9 to 130.1 tokens/s from the first request. That first request read 22.1 MiB, and later ones read none.
+- **Synthetic matched set.** It measured 118.08, 149.32 and 139.10 tokens/s at 22, 12,009 and 60,009 input tokens, within about 1% of the lazy-read MTP results above (117.69, 150.13 and 140.68).
+- **Quality checks.** Tool call and continuation, 55,049-token passphrase retrieval, the code fix and streaming all passed.
+
+The realistic long prompt now runs at about the 100 tokens/s target, without changing the engine or the model: one of three runs exceeded 100, and the other two were at 97.7 and 98.1. Production retains `trial-iq2-resident-embeddings`. Thinking-mode generation, where draft acceptance is lower (about 0.33 to 0.38), was measured only before this change, at 100 to 109 tokens/s warm on the short prompt.
+
 ## Local checks and references
 
 Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests -p 'test_qwen4*.py'`, render the trial overlays and production, and inspect the production render against the base commit. The model tests execute fake-network downloader cases for both target and sidecar. No live inference or CPU configuration change is part of these checks.
