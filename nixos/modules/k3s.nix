@@ -143,7 +143,10 @@ in
       inherit (cfg) role serverAddr;
       extraFlags = cfg.extraFlags ++ [
         "--kubelet-arg=system-reserved=cpu=500m,memory=768Mi"
-        "--kubelet-arg=kube-reserved=cpu=250m,memory=512Mi"
+        # On servers the k3s process also hosts etcd and the API server: its
+        # RSS measured 1.1Gi after boot and 2.2Gi after 3 days. Reserving only
+        # 512Mi let pods fill the rest of a 4Gi controller until it thrashed.
+        "--kubelet-arg=kube-reserved=cpu=250m,memory=${if isServer then "2Gi" else "512Mi"}"
         "--kubelet-arg=eviction-soft=memory.available<600Mi"
         "--kubelet-arg=eviction-soft-grace-period=memory.available=30s"
       ] ++ [
