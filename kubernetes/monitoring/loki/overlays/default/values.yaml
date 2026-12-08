@@ -86,14 +86,14 @@ indexGateway:
 bloomGateway:
   replicas: 0
 
-# Prometheus samples over the last 7 days show less than 90 MiB of chunk-cache
-# working set and less than 24 MiB for results; keep headroom without reserving
-# the chart defaults of 8 GiB and 1 GiB on a small worker node.
+# Memcached fills whatever it is given, so these sizes are the memory used.
+# The cluster lost a 16 GiB worker (k3s-work-04); a smaller cache only makes
+# repeated Grafana log queries a little slower.
 chunksCache:
-  allocatedMemory: 512
+  allocatedMemory: 128
 
 resultsCache:
-  allocatedMemory: 256
+  allocatedMemory: 64
 
 gateway:
   nginxConfig:
