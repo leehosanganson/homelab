@@ -65,7 +65,6 @@ in
           { domain = "k3s-work-01.home.lab"; ipAddress = "192.168.1.156"; }
           { domain = "k3s-work-02.home.lab"; ipAddress = "192.168.1.157"; }
           { domain = "k3s-work-03.home.lab"; ipAddress = "192.168.1.158"; }
-          { domain = "k3s-work-04.home.lab"; ipAddress = "192.168.1.159"; }
           { domain = "mac-mini.home.lab"; ipAddress = "192.168.1.240"; }
           { domain = "nas1.home.lab"; ipAddress = "192.168.1.197"; }
           { domain = "pihole-1.home.lab"; ipAddress = "192.168.1.132"; }
