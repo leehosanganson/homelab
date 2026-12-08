@@ -3,7 +3,9 @@ kind: Deployment
 metadata:
   name: chrome-runner
 spec:
-  replicas: 1
+  # Paused 2026-12-08 to free memory while pve02 (k3s-work-04) is down.
+  # Both PVCs are kept; set back to 1 to resume.
+  replicas: 0
   strategy:
     type: Recreate
   selector:

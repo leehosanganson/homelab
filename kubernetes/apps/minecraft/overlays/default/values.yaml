@@ -1,3 +1,7 @@
+# Paused 2026-12-08 to free memory while pve02 (k3s-work-04) is down.
+# The data volume minecraft1-datadir is kept; set back to 1 to resume.
+replicaCount: 0
+
 resources:
   requests:
     cpu: 1
