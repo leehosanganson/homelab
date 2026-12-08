@@ -23,7 +23,18 @@ daemonsets:
       effect: NoSchedule
 
 node-feature-discovery:
+  gc:
+    resources:
+      requests:
+        memory: 64Mi
+      limits:
+        memory: 256Mi
   master:
+    resources:
+      requests:
+        memory: 128Mi
+      limits:
+        memory: 512Mi
     nodeSelector:
       kubernetes.io/hostname: k3s-gpu-01
     tolerations:

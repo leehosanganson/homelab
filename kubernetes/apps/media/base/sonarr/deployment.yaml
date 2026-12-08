@@ -43,7 +43,7 @@ spec:
                   key: SONARR__TZ
           resources:
             requests:
-              memory: 256Mi
+              memory: 1Gi
               cpu: 100m
             limits:
               memory: "1.5Gi"

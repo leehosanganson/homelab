@@ -67,9 +67,9 @@ prometheus:
   prometheusSpec:
     resources:
       requests:
-        memory: 3Gi
-      limits:
         memory: 4Gi
+      limits:
+        memory: 5Gi
     retention: 90d
     retentionSize: 130GB
     storageSpec:
