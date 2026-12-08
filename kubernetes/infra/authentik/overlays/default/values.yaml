@@ -25,6 +25,12 @@ global:
           key: password
 
 server:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 1536Mi
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000

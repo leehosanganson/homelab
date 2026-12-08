@@ -66,6 +66,13 @@ machine-learning:
   controllers:
     main:
       strategy: Recreate
+      containers:
+        main:
+          resources:
+            requests:
+              memory: 1Gi
+            limits:
+              memory: 2Gi
   persistence:
     cache:
       enabled: true
