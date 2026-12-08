@@ -6,6 +6,27 @@ The deployment selects `ggml-org/Qwen4-35B-A3B-GGUF` at revision `139730111990ae
 
 The [upstream model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) describes a hybrid mixture-of-experts model with 35B main parameters, 3B active parameters, and an additional large n-gram embedding table. Active parameter count is not the model's memory requirement. The [GGUF publisher](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF) lists a 36.0 GB Q4_K_M file and 21.9 GB resident weights when lazy loading keeps the 14.1 GB embedding table on disk. These are publisher figures, not measurements on this host. The model supports a native 1,048,576-token context, but that does not establish a practical context or latency on this hardware. Sources checked on 2026-12-04.
 
+## Current production variant
+
+Production (`kubernetes/apps/overlays/production`) selects `overlays/trial-iq2-resident-embeddings`. It does not select `default`. The rest of this README describes `default` and its history; where the two differ, this section is authoritative. The overlay stacks on `default` as follows:
+
+- **`trial-iq2-s`:** Qwen4-35B-A3B UD-IQ2_S in two shards on the same PVC.
+- **`trial-iq2-f16-kv`:** f16 key/value cache with a 768 MiB fit margin. A quantized cache forces the dense attention kernel; f16 enables the sparse path.
+- **`trial-iq2-f16-mtp`:** speculative decoding with the model's embedded NextN block, and a 256 MiB fit margin.
+- **`trial-iq2-resident-embeddings`:** `--lazy-mode off --load-mode none`. The 10.73 GiB per-layer embedding table is held in process memory instead of being read on demand from the rotational PVC.
+
+The image, the 65,536-token context, the single slot and the 12 GiB request / 16 GiB limit are unchanged.
+
+Measured live on 2026-12-08:
+
+- **Generation speed:** about 99 tokens/s on a real 43,831-token prompt (97.7 to 101.7), 130 on a short coding prompt, and 139 on a synthetic 60k prompt. All weights except the embedding table are on the GPU, and GPU use is 15,329 MiB, about 15.0 GiB.
+- **Memory:** cgroup anonymous memory is 11.1 GiB after start and settles around 11.9 to 12.3 GiB after long prompts, with a peak of 13.5 GiB, against the 16 GiB limit, and no memory-limit or OOM events. Node `MemAvailable` sits around 2.0 to 2.4 GB.
+- **Startup:** about 4 minutes, reading about 25.5 GB from disk.
+
+The guest CPU still lacks AVX/AVX2 (see issue #1430), so variants that offload weights to the CPU remain slow.
+
+Fall back by changing the production resource entry. Use `trial-iq2-f16-kv` (no extra RAM, about 80 to 89 tokens/s) if host memory pressure appears on `k3s-gpu-01`. Do not fall back to `trial-iq2-f16-mtp`: under on-demand table reads it ran at 15 to 41 tokens/s on real long prompts. Measurements, gates and rationale are in the [performance trial runbook](../../../docs/runbooks/qwen4-performance-trials.md).
+
 ## Memory and CI contract
 
 The inspected host has an RTX 5060 Ti with 16,311 MiB of GPU memory and 28,737,248 KiB of system RAM. Other workloads share the host. The candidate fixes context at 65,536 tokens and one slot, uses Q4_0 key/value cache, and lets llama.cpp fit the GPU/CPU weight split with a 1,536 MiB device margin. No fixed full-GPU layer count is set. Lazy embedding reads remain enabled. The extra RAM prompt cache is disabled to prevent its default 8 GiB allowance competing with CPU-resident weights. The container requests 12 GiB and is limited to 16 GiB of host memory; this is a protective bound, not proof that startup or long prompts fit. The startup log must confirm actual allocations and context.
@@ -22,7 +43,7 @@ The server retains a two-core CPU request but has no CPU limit, so CPU work can 
 
 ## Opt-in performance trials
 
-The [same-context performance trial plan](../../../docs/runbooks/qwen4-performance-trials.md) covers VM CPU instructions, physical batch sizes 64/128, and a pinned Q4_0 MTP sidecar. Trial overlays are not referenced by production and retain its resource identities; they are not isolated deployment targets. Preparation, compatibility, maintenance approvals, measurement, and rollback gates are documented separately. Production now uses physical batch 128 in the default overlay. Five warm 42,616-input-token requests with 32 output tokens and prefix reuse disabled had median total times of 150.8 seconds at batch 128 versus 376.7 seconds at batch 32. This synthetic prompt-heavy result is not a universal generation speedup. MTP was slower on the matched medium workload and remains disabled; its experimental overlays explicitly retain batch 32. The batch-128 trial path remains a compatibility alias for default. No trial authorizes a GPU VM restart. Live inspection on 2026-12-04 found about 19.53 GiB guest RAM, less than the historical figure above, and no AVX/AVX2 guest flags despite host support.
+The [same-context performance trial plan](../../../docs/runbooks/qwen4-performance-trials.md) covers VM CPU instructions, physical batch sizes 64/128, and a pinned Q4_0 MTP sidecar. Trial overlays retain production's resource identities. Production currently selects one of them; see Current production variant. They are not isolated deployment targets. Preparation, compatibility, maintenance approvals, measurement, and rollback gates are documented separately. Production now uses physical batch 128 in the default overlay. Five warm 42,616-input-token requests with 32 output tokens and prefix reuse disabled had median total times of 150.8 seconds at batch 128 versus 376.7 seconds at batch 32. This synthetic prompt-heavy result is not a universal generation speedup. The original sidecar MTP trial was slower on the matched medium workload. The sidecar overlays (`trial-mtp-prepare`, `trial-mtp`) explicitly retain batch 32, whereas the production stack inherits batch 128 from `default`. Embedded MTP is now live; see Current production variant. The batch-128 trial path remains a compatibility alias for default. No trial authorizes a GPU VM restart. Live inspection on 2026-12-04 found about 19.53 GiB guest RAM, less than the historical figure above, and no AVX/AVX2 guest flags despite host support.
 
 ## Acceptance and rollout boundary
 
