@@ -21,6 +21,15 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+              # Peak working set over 7 days was ~1.3Gi. Without a limit, a run
+              # on k3s-work-01 grew until the node thrashed and stopped
+              # reporting; the limit confines an overrun to this container.
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 1Gi
+                limits:
+                  memory: 2Gi
               env:
                 - name: RENOVATE_TOKEN
                   valueFrom:
