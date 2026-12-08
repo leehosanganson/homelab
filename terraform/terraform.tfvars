@@ -50,7 +50,7 @@ nodes = {
     node      = "pve01"
     vm_id     = 303
     cores     = 2
-    memory    = 4096
+    memory    = 2560
     disk_size = 200
     datastore = "local-lvm"
   }
