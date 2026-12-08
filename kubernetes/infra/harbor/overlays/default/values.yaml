@@ -43,3 +43,13 @@ persistence:
       storageClass: nfs-csi-retain
       accessMode: ReadWriteOnce
       size: 5Gi
+
+# The scanner idles at ~15Mi (7-day peak). Keep the 1Gi limit for scans.
+trivy:
+  resources:
+    requests:
+      cpu: 200m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
