@@ -35,7 +35,9 @@
     extraFlags = [
       "--tls-san"
       "192.168.1.250"
-      "--node-taint=node-role.kubernetes.io/control-plane=true:NoSchedule"
+      # PreferNoSchedule: pods spill here only when the workers are full.
+      # The 2Gi kube-reserved for etcd and the API server still applies.
+      "--node-taint=node-role.kubernetes.io/control-plane=true:PreferNoSchedule"
     ];
   };
 }
