@@ -70,7 +70,7 @@ prometheus:
         memory: 4Gi
       limits:
         memory: 5Gi
-    retention: 90d
+    retention: 60d
     retentionSize: 130GB
     storageSpec:
       volumeClaimTemplate:
