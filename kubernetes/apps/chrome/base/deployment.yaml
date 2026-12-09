@@ -19,7 +19,7 @@ spec:
         nvidia.com/gpu.present: "true"
       containers:
         - name: chrome
-          image: linuxserver/chrome:158.0.8127@sha256:83e88f490daf6d02cd6e6e9e13011f47a0026efed064bf082dfe2afeb861a1d8
+          image: linuxserver/chrome:159.0.8154@sha256:7f77a48c60ec99712e795ca51ffa017409887eae089ae4f64b8a0535c7b58417
           envFrom:
             - configMapRef:
                 name: chrome-env
