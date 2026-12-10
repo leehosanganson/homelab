@@ -30,7 +30,17 @@ in
     description = "LAN subnets to advertise to the tailnet via Tailscale.";
   };
 
-  config = {
+  options.homelab.pihole.exitNode = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = "Advertise this host as a Tailscale exit node.";
+  };
+
+  config =
+  let
+    routing = cfg.subnetRoutes != [ ] || cfg.exitNode;
+  in
+  {
     # lockKernelModules blocks runtime autoload; load netfilter modules so tailscale's
     # iptables-nft can create the nat POSTROUTING chain and MARK forwarded traffic.
     # tailscaled installs these rules in client mode too, so load them on every host.
@@ -110,14 +120,16 @@ in
       enable = true;
       openFirewall = true; # UDP for WireGuard NAT traversal
       # Server mode enables IP forwarding so the host can route tailnet clients
-      # to the advertised LAN subnets.
-      useRoutingFeatures = if cfg.subnetRoutes != [ ] then "server" else "client";
+      # to the advertised LAN subnets or the internet (exit node).
+      useRoutingFeatures = if routing then "server" else "client";
       # Advertise the LAN subnets so tailnet clients can reach internal
       # services (e.g. *.homelab.leehosanganson.dev → HAProxy VIP) over the
-      # tailnet. Routes must also be approved in the Tailscale admin console.
-      extraSetFlags = lib.mkIf (cfg.subnetRoutes != [ ]) [
-        "--advertise-routes=${builtins.concatStringsSep "," cfg.subnetRoutes}"
-      ];
+      # tailnet. Routes and exit nodes must also be approved in the Tailscale
+      # admin console.
+      extraSetFlags =
+        lib.optional (cfg.subnetRoutes != [ ])
+          "--advertise-routes=${builtins.concatStringsSep "," cfg.subnetRoutes}"
+        ++ lib.optional cfg.exitNode "--advertise-exit-node";
     };
 
     # Tailnet can reach Pi-hole directly (DNS 53 + admin UI 80).
