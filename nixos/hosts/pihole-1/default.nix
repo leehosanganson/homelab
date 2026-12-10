@@ -31,6 +31,8 @@
   # Advertise the LAN subnet (VLAN10) to the tailnet so remote clients can
   # reach internal services (resolved by Pi-hole → HAProxy VIP 192.168.1.250).
   homelab.pihole.subnetRoutes = [ "192.168.1.0/24" ];
+  # Let tailnet clients route their internet traffic through the homelab.
+  homelab.pihole.exitNode = true;
 
   homelab.pihole.blocklists = [
     {
