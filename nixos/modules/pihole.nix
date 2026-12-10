@@ -33,12 +33,14 @@ in
   config = {
     # lockKernelModules blocks runtime autoload; load netfilter modules so tailscale's
     # iptables-nft can create the nat POSTROUTING chain and MARK forwarded traffic.
+    # tailscaled installs these rules in client mode too, so load them on every host.
     # Mirrors nixos/modules/k3s.nix.
-    boot.kernelModules = lib.mkIf (cfg.subnetRoutes != [ ]) [
+    boot.kernelModules = [
       "nf_nat"
       "nft_chain_nat"
       "xt_MASQUERADE"
       "xt_mark"
+      "xt_connmark" # tailscale restores packet marks on return traffic via CONNMARK
       "ip_tables"
     ];
 
