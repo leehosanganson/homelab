@@ -79,7 +79,7 @@ spec:
                 - healthcheck
             periodSeconds: 10
         - name: searxng
-          image: searxng/searxng:latest@sha256:eb8b09ffa83aebbe8b8d3ded23cfd224b2d3b01db4f3af9eb03876ef6def6dda
+          image: searxng/searxng:latest@sha256:ed612bcab7f48e67f0bb70c8aa0b9a8741cc2fa5d3b1ec21ad220441d7187c3f
           ports:
             - containerPort: 8080
           envFrom:
