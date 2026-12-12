@@ -64,6 +64,16 @@
       "schedule": ["on Sunday"],
       "automerge": true,
       "autoApprove": true
+    },
+    {
+      "description": "Roll out own portfolio image builds promptly: CI pushes a new :latest when site content changes, so skip the release-age wait and Sunday-only digest schedule",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.leehosanganson.dev/leehosanganson/portfolio"],
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "automerge": true,
+      "autoApprove": true
     }
   ],
   "flux": {
