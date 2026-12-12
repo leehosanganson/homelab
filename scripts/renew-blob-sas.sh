@@ -183,7 +183,7 @@ trap 'exit 143' TERM
 chmod 600 "$secret_file"
 
 account_key=$(az storage account keys list --subscription "$subscription" --account-name "$storage_account" \
-  --query 'keys[0].value' -o tsv 2>/dev/null) || fail 'Could not fetch the storage account key'
+  --query '[0].value' -o tsv 2>/dev/null) || fail 'Could not fetch the storage account key'
 [[ -n $account_key && $account_key != None ]] || fail 'Azure returned an empty storage account key'
 start=$(date -u -d '15 minutes ago' '+%Y-%m-%dT%H:%MZ') || fail 'Could not calculate the SAS start time'
 expiry=$(date -u -d "+${expiry_days} days" '+%Y-%m-%dT%H:%MZ') || fail 'Could not calculate the SAS expiry time'

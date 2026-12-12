@@ -1,0 +1,63 @@
+name: rotate-blob-sas
+
+# Weekly rotation of the 30-day CNPG backup SAS tokens in Azure Key Vault.
+# Azure trusts this workflow through OIDC (app registration homelab-sas-rotator,
+# federated credential for refs/heads/main), so no Azure secret is stored here.
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      containers:
+        description: "Space-separated containers to rotate (empty = all)"
+        required: false
+        default: ""
+
+concurrency:
+  group: rotate-blob-sas
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_SAS_ROTATOR_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Rotate SAS tokens
+        env:
+          CONTAINERS: ${{ inputs.containers }}
+        # CONTAINERS is split on spaces on purpose.
+        run: scripts/rotate-blob-sas.sh $CONTAINERS
+
+  report-failure:
+    needs: rotate
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Backup SAS rotation failed"
+          body="The weekly backup SAS rotation failed: $RUN_URL. Tokens last 30 days, so backups keep working for now. Fix and re-run the workflow, or use scripts/renew-blob-sas.sh as a fallback."
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
