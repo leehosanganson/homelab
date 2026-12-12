@@ -6,6 +6,7 @@ Use this index for navigation and document status. **Configured** describes Git 
 
 - [service-manifest-standard.md](service-manifest-standard.md) — Intended service layout, aggregate selection, namespace ownership, configuration, and backup decisions; older manifests can differ.
 - [runbooks/add-service.md](runbooks/add-service.md) — New-service lifecycle: local checks first, then separately approved rollout and rollback.
+- [../.github/expiring-credentials.toml](../.github/expiring-credentials.toml) — Inventory of expiring credentials (robot accounts, SAS tokens). A daily workflow opens a GitHub issue 30 days before each expires; add an entry whenever you create a time-limited credential and update `expires` when you renew it.
 
 ## Infrastructure & Architecture
 
