@@ -1,9 +1,9 @@
 model_list:
-  - model_name: chatgpt/gpt-6.1-sol
+  - model_name: chatgpt/gpt-6.3-astra
     model_info:
       mode: responses
     litellm_params:
-      model: chatgpt/gpt-6.1-sol
+      model: chatgpt/gpt-6.3-astra
   - model_name: local-model
     litellm_params:
       model: openai/local-model
