@@ -5,6 +5,7 @@
 set -euo pipefail
 
 storage_account=${STORAGE_ACCOUNT:-lhshomelabbackup}
+resource_group=${RESOURCE_GROUP:-homelab-kubernetes}
 key_vault=${KEY_VAULT:-lhs-kubernetes-keyvault}
 expiry_days=${EXPIRY_DAYS:-30}
 default_containers=(authentik coder commafeed immich langfuse life-in-the-uk-quiz litellm n8n paperless)
@@ -21,7 +22,8 @@ secret_file=$(mktemp)
 trap 'rm -f "$secret_file"' EXIT
 chmod 600 "$secret_file"
 
-account_key=$(az storage account keys list --account-name "$storage_account" --query '[0].value' -o tsv 2>/dev/null) || \
+# The resource group lets az call listKeys directly; the rotator cannot search the subscription.
+account_key=$(az storage account keys list --resource-group "$resource_group" --account-name "$storage_account" --query '[0].value' -o tsv 2>/dev/null) || \
   fail 'Could not fetch the storage account key'
 [[ -n $account_key && $account_key != None ]] || fail 'Azure returned an empty storage account key'
 mask "$account_key"
