@@ -15,6 +15,9 @@ configMapGenerator:
   - name: langfuse-env
     envs:
       - config.env
+  - name: langfuse-web-env
+    envs:
+      - web.env
   - name: langfuse-clickhouse-env
     envs:
       - clickhouse.env

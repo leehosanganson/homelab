@@ -53,12 +53,16 @@ langfuse:
       secretName: langfuse-homelab-tls
 
   web:
+    pod:
+      additionalEnvFrom:
+        - configMapRef:
+            name: langfuse-web-env
     resources:
       requests:
         cpu: 100m
         memory: 256Mi
       limits:
-        memory: 1536Mi
+        memory: 2Gi
   worker:
     resources:
       requests:
