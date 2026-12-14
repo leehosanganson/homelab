@@ -68,9 +68,18 @@ in
     # Switch anytime with `/model` in Discord/SSH or by changing this file.
     settings = {
       model = {
-        default = "openrouter/gpt-6-luna";
+        default = "chatgpt/gpt-6.3-astra";
         provider = "litellm";
       };
+      # Used when the default model fails. Cron jobs inherit this chain only
+      # when they follow the main model; a job with its own model pin gets no
+      # fallback.
+      fallback_providers = [
+        {
+          provider = "litellm";
+          model = "openrouter/gpt-6-luna";
+        }
+      ];
       toolsets = [ "all" ];
       compression.target_ratio = 0.1;
       dashboard = {
@@ -83,7 +92,7 @@ in
           name = "litellm";
           api = "https://litellm.homelab.leehosanganson.dev/v1";
           key_env = "OPENAI_API_KEY";
-          default_model = "openrouter/gpt-6-luna";
+          default_model = "chatgpt/gpt-6.3-astra";
         };
       };
 
