@@ -30,6 +30,12 @@ spec:
                   memory: 1Gi
                 limits:
                   memory: 2Gi
+              # Optional so Renovate still runs, unauthenticated to ghcr.io,
+              # if the renovate-ghcr secret has not synced.
+              envFrom:
+                - secretRef:
+                    name: renovate-ghcr
+                    optional: true
               env:
                 - name: RENOVATE_TOKEN
                   valueFrom:
