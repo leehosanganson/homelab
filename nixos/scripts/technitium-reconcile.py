@@ -11,6 +11,7 @@ import urllib.request
 
 PAGE_SIZE = 100
 RECORD_TTL = 3600
+FORWARDER_PROTOCOL = "Udp"
 
 
 class ReconcileError(RuntimeError):
@@ -74,7 +75,7 @@ def read_config(path):
 
 
 def validate_config(config):
-    if not isinstance(config, dict) or set(config) != {"clusterDomain", "blockListUrls", "zones"}:
+    if not isinstance(config, dict) or set(config) != {"clusterDomain", "blockListUrls", "forwarders", "zones"}:
         raise ReconcileError("Technitium desired-state configuration has an invalid schema")
     if not isinstance(config["clusterDomain"], str) or not config["clusterDomain"]:
         raise ReconcileError("Technitium desired-state configuration has an invalid cluster domain")
@@ -83,6 +84,13 @@ def validate_config(config):
         or any(not isinstance(url, str) or not url for url in config["blockListUrls"])
     ):
         raise ReconcileError("Technitium desired-state configuration has invalid block-list URLs")
+    forwarders = config["forwarders"]
+    if (
+        not isinstance(forwarders, list)
+        or not forwarders
+        or any(not isinstance(forwarder, str) or not forwarder for forwarder in forwarders)
+    ):
+        raise ReconcileError("Technitium desired-state configuration has invalid forwarders")
     zones = config["zones"]
     if not isinstance(zones, dict) or not zones:
         raise ReconcileError("Technitium desired-state configuration has invalid zones")
@@ -289,12 +297,16 @@ def reconcile(api, config):
             records[zone_name] = []
     preflight_records(records, config)
 
-    desired_blocklist_urls = config["blockListUrls"]
-    if settings.get("enableBlocking") is not True or settings.get("blockListUrls") != desired_blocklist_urls:
-        api.post("/api/settings/set", json_body={
-            "enableBlocking": True,
-            "blockListUrls": desired_blocklist_urls,
-        })
+    settings_update = {}
+    if settings.get("enableBlocking") is not True or settings.get("blockListUrls") != config["blockListUrls"]:
+        settings_update.update(enableBlocking=True, blockListUrls=config["blockListUrls"])
+    if (
+        settings.get("forwarders") != config["forwarders"]
+        or settings.get("forwarderProtocol") != FORWARDER_PROTOCOL
+    ):
+        settings_update.update(forwarders=config["forwarders"], forwarderProtocol=FORWARDER_PROTOCOL)
+    if settings_update:
+        api.post("/api/settings/set", json_body=settings_update)
 
     for zone_name in config["zones"]:
         if matching_zone(zones, zone_name) is None:

@@ -16,6 +16,7 @@ SPEC.loader.exec_module(reconciler)
 TEST_CONFIG = {
     "clusterDomain": "technitium-cluster.infra.leehosanganson.dev",
     "blockListUrls": ["https://lists.example.test/pro.txt", "https://lists.example.test/fake.txt"],
+    "forwarders": ["1.1.1.1", "9.9.9.9"],
     "zones": {
         "home.lab": [
             {"domain": "router.home.lab", "ipAddress": "192.168.1.250"},
@@ -61,7 +62,9 @@ class FakeAPI:
         self.settings = settings or {
             "enableBlocking": False,
             "blockListUrls": [],
-            "forwarders": ["1.1.1.1"],
+            "forwarders": None,
+            "forwarderProtocol": "Udp",
+            "recursion": "AllowOnlyForPrivateNetworks",
         }
         self.zones = [{"name": catalog_zone(), "type": "Catalog"}] if zones is None else zones
         self.records = {} if records is None else records
@@ -241,11 +244,13 @@ class ReconciliationTests(unittest.TestCase):
 
         self.assertTrue(api.settings["enableBlocking"])
         self.assertEqual(api.settings["blockListUrls"], TEST_CONFIG["blockListUrls"])
-        self.assertEqual(api.settings["forwarders"], ["9.9.9.9"])
+        self.assertEqual(api.settings["forwarders"], TEST_CONFIG["forwarders"])
         settings_writes = [call for call in api.calls if call[0] == "POST" and call[1] == "/api/settings/set"]
         self.assertEqual(settings_writes[0][3], {
             "enableBlocking": True,
             "blockListUrls": TEST_CONFIG["blockListUrls"],
+            "forwarders": TEST_CONFIG["forwarders"],
+            "forwarderProtocol": "Udp",
         })
         self.assertEqual(
             {zone["name"] for zone in api.zones},
@@ -267,6 +272,47 @@ class ReconciliationTests(unittest.TestCase):
             if call[0] == "POST" and call[1] == "/api/zones/records/add"
         ))
         self.assertFalse(any(call[0] == "POST" and call[1] == "/api/zones/records/delete" for call in api.calls))
+
+    def test_only_drifted_settings_are_submitted(self):
+        matching_blocking = {
+            "enableBlocking": True,
+            "blockListUrls": TEST_CONFIG["blockListUrls"],
+        }
+        matching_forwarders = {"forwarders": TEST_CONFIG["forwarders"], "forwarderProtocol": "Udp"}
+        desired_forwarders = {"forwarders": TEST_CONFIG["forwarders"], "forwarderProtocol": "Udp"}
+        cases = [
+            ({**matching_blocking, "forwarders": None, "forwarderProtocol": "Udp"}, desired_forwarders),
+            ({**matching_blocking, "forwarders": TEST_CONFIG["forwarders"], "forwarderProtocol": "Tls"},
+             desired_forwarders),
+            ({**matching_blocking, "forwarders": TEST_CONFIG["forwarders"][::-1], "forwarderProtocol": "Udp"},
+             desired_forwarders),
+            ({"enableBlocking": True, "blockListUrls": [], **matching_forwarders}, matching_blocking),
+            ({**matching_blocking, **matching_forwarders}, None),
+        ]
+        for settings, expected_write in cases:
+            with self.subTest(settings=settings):
+                api = FakeAPI(
+                    settings=dict(settings),
+                    zones=existing_target_zones(),
+                    records=empty_records(),
+                    options={
+                        zone: {"name": zone, "type": "Primary", "catalog": catalog_zone()}
+                        for zone in TEST_CONFIG["zones"]
+                    },
+                )
+
+                reconciler.reconcile(api, TEST_CONFIG)
+
+                writes = [call[3] for call in api.calls if call[0] == "POST" and call[1] == "/api/settings/set"]
+                self.assertEqual(writes, [] if expected_write is None else [expected_write])
+
+    def test_invalid_forwarders_are_rejected_before_api_access(self):
+        for forwarders in ([], None, ["1.1.1.1", ""], ["1.1.1.1", 53], "1.1.1.1"):
+            with self.subTest(forwarders=forwarders):
+                api = FakeAPI()
+                with self.assertRaisesRegex(reconciler.ReconcileError, "forwarders"):
+                    reconciler.reconcile(api, {**TEST_CONFIG, "forwarders": forwarders})
+                self.assertEqual(api.calls, [])
 
     def test_reconciliation_is_idempotent(self):
         api = FakeAPI()
