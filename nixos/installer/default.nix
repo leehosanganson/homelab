@@ -25,7 +25,7 @@
   # Networking
   networking = {
     usePredictableInterfaceNames = false;
-    nameservers = [ "192.168.1.132" ];
+    nameservers = [ "192.168.1.211" "192.168.1.212" ];
     defaultGateway = {
       address = "192.168.1.1";
       interface = "eth0";

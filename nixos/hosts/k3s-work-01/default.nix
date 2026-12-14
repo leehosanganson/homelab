@@ -21,7 +21,7 @@
       }
     ];
     defaultGateway = "192.168.1.1";
-    nameservers = [ "192.168.1.133" "1.1.1.1" "9.9.9.9" ];
+    nameservers = [ "192.168.1.211" "192.168.1.212" "1.1.1.1" ];
   };
 
   # secrets — sops-nix decrypts at boot using the shared bootstrap-vm SSH key.

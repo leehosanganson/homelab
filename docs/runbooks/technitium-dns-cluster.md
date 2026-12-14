@@ -222,7 +222,11 @@ Technitium clustering is not client failover. Configure each DNS client with
 both `192.168.1.211` and `192.168.1.212` in its resolver list, with the desired
 per-client ordering. The time and conditions for trying a secondary resolver
 are client-dependent; listing both addresses does not guarantee immediate
-retry or failover. Do not change any clients as part of this work. There are no
+retry or failover. The UCG Fiber router hands out both addresses through DHCP.
+NixOS hosts with static `networking.nameservers` list `192.168.1.211` and
+`192.168.1.212`; the k3s nodes add `1.1.1.1` as a last resort. Pods whose DNS
+policy is `Default`, such as CoreDNS, copy the node's `resolv.conf` when they
+start, so restart them after a node's resolvers change. There are no
 subnet-based policy groups: all clients use the same DNS service policy.
 
 ## Recovery and change safety

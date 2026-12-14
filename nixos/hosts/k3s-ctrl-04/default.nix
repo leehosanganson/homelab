@@ -21,8 +21,8 @@
       }
     ];
     defaultGateway = "192.168.1.1";
-    # Host OS resolver: public upstream.
-    nameservers = [ "192.168.1.133" "1.1.1.1" "9.9.9.9" ];
+    # Host OS resolver: Technitium, then a public fallback.
+    nameservers = [ "192.168.1.211" "192.168.1.212" "1.1.1.1" ];
   };
 
   # secrets — sops-nix decrypts at boot using the shared bootstrap-vm SSH key.
