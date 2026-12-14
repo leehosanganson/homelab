@@ -8,6 +8,14 @@ resource "proxmox_virtual_environment_vm" "nixos" {
   on_boot = true
   started = true
 
+  # Disk and SCSI controller changes stay pending until a Proxmox-side reboot
+  # (`qm reboot`), so the operator drains the node first. See the runbook.
+  reboot_after_update = false
+
+  # One controller per disk lets each disk use its own IO thread, so a busy
+  # disk does not stall the VM's other IO or vCPUs.
+  scsi_hardware = "virtio-scsi-single"
+
   operating_system {
     type = "l26"
   }
@@ -28,6 +36,8 @@ resource "proxmox_virtual_environment_vm" "nixos" {
     interface    = "scsi0"
     file_format  = "raw"
     discard      = "on"
+    iothread     = true
+    ssd          = true
   }
 
   # NixOS installer ISO attached for the initial boot
