@@ -69,6 +69,13 @@ jobs:
           PR_SHA: ${{ steps.pr-details.outputs.sha }}
           FORCE_REVIEW: ${{ inputs.force && 'true' || 'false' }}
 
+      - name: Refresh release age on the existing review
+        if: ${{ steps.prepare.outputs.refresh_age == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMENT_ID: ${{ steps.prepare.outputs.comment_id }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" -F body=@review-body.md > /dev/null
+
       - name: Install opencode
         if: ${{ steps.prepare.outputs.skip != 'true' }}
         run: |
@@ -148,7 +155,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUM: ${{ steps.pr-details.outputs.number }}
           COMMENT_ID: ${{ steps.prepare.outputs.comment_id }}
-          AGE_STATE: ${{ steps.prepare.outputs.age_state }}
+          AGE_LINE: ${{ steps.prepare.outputs.age_line }}
           DIFF_MARKER: "<!-- renovate-review:diff:${{ steps.prepare.outputs.fingerprint }} -->"
           RUN_MARKER: "<!-- renovate-review:run:${{ github.run_id }}:${{ github.run_attempt }}:${{ steps.pr-details.outputs.sha }} -->"
         run: |

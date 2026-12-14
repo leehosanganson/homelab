@@ -8,13 +8,7 @@ import re
 STICKY_MARKER = "<!-- renovate-review:sticky -->"
 HEADING = "## Renovate PR Review Summary"
 SECTIONS = ("Breaking Changes", "Security Risk", "Version Compatibility", "Deployment Impact", "Upgrade Rationale")
-RECOMMENDATION = re.compile(r"\*\*Recommendation:\*\*\s*(GO|NO-GO)\b")
-AGE_TEXT = {
-    "success": "passed",
-    "pending": "pending; Renovate will not automerge until it passes",
-    "failure": "failed",
-    "not-reported": "not reported by Renovate for this update",
-}
+RECOMMENDATION = re.compile(r"\*\*Recommendation:\*\*\s*(GO|NO-GO)\b(?!\s*/)")
 MAX_BODY = 60000
 
 
@@ -45,9 +39,14 @@ def final_text(lines):
 def extract_review(text):
     review = text[text.rindex(HEADING):].strip()
     review = re.sub(r"\n```\s*$", "", review)
-    review = re.sub(r"<!--.*?-->", "", review, flags=re.S)
+    while True:
+        stripped = re.sub(r"<!--.*?-->", "", review, flags=re.S)
+        if stripped == review:
+            break
+        review = stripped
+    review = review.replace("<!--", "&lt;!--")
     # Defuse @mentions without touching image references such as image@sha256:...
-    review = re.sub(r"(?<![\w.])@(?=[A-Za-z0-9])", "@​", review)
+    review = re.sub(r"(?<!\w)@(?=[A-Za-z0-9])", "@\u200b", review)
     missing = [name for name in SECTIONS if not re.search(rf"^###\s*\d*\.?\s*{name}", review, re.M | re.I)]
     if missing:
         raise ValueError(f"Review is missing sections: {', '.join(missing)}")
@@ -56,8 +55,7 @@ def extract_review(text):
     return review
 
 
-def build_body(review, age_state, diff_marker, run_marker):
-    age = AGE_TEXT.get(age_state, age_state)
+def build_body(review, age_line, diff_marker, run_marker):
     heading, rest = review.split("\n", 1) if "\n" in review else (review, "")
     body = "\n".join(
         [
@@ -66,7 +64,7 @@ def build_body(review, age_state, diff_marker, run_marker):
             run_marker,
             heading,
             "",
-            f"**Release age (Renovate `renovate/stability-days` check):** {age}",
+            age_line,
             "",
             rest.lstrip("\n"),
         ]
@@ -79,6 +77,6 @@ def build_body(review, age_state, diff_marker, run_marker):
 if __name__ == "__main__":
     text = final_text(Path("review-events.jsonl").read_text().splitlines())
     review = extract_review(text)
-    body = build_body(review, os.environ["AGE_STATE"], os.environ["DIFF_MARKER"], os.environ["RUN_MARKER"])
+    body = build_body(review, os.environ["AGE_LINE"], os.environ["DIFF_MARKER"], os.environ["RUN_MARKER"])
     Path("review-body.md").write_text(body)
     print(body)

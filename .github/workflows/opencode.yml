@@ -37,6 +37,7 @@ jobs:
           KUBECONFORM_VERSION: v0.8.0
           KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
           NIX_INSTALLER_VERSION: v3.24.5
+          NIX_INSTALLER_SHA256: 56c44b05e0e12ec9296448e07db44c8532efba1745cca4d163f54c011ac15ebb
         run: |
           set -eo pipefail
           mkdir -p "$HOME/.local/bin"
@@ -69,7 +70,10 @@ jobs:
           install -m 0755 kubeconform "$HOME/.local/bin/kubeconform"
 
           # nix
-          curl -fsSL "https://install.determinate.systems/nix/tag/${NIX_INSTALLER_VERSION}" | sh -s -- install --no-confirm
+          curl -fsSL -o nix-installer "https://github.com/DeterminateSystems/nix-installer/releases/download/${NIX_INSTALLER_VERSION}/nix-installer-x86_64-linux"
+          echo "${NIX_INSTALLER_SHA256}  nix-installer" | sha256sum -c -
+          chmod +x nix-installer
+          ./nix-installer install --no-confirm
           . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

@@ -16,7 +16,7 @@ Each PR has one review comment, marked `<!-- renovate-review:sticky -->`. A new 
 
 Before starting the agent, `scripts/renovate-review-prepare.py` hashes the changed lines of the PR diff. If the sticky comment already covers that hash, the run stops early. A Renovate rebase onto a newer `main` keeps the same hash, so it does not start a new review. A new version or digest changes the hash and does.
 
-The reviewer does not judge release age. Renovate enforces `minimumReleaseAge` with its `renovate/stability-days` status, and `internalChecksFilter: "strict"` stops Renovate from opening a PR until a version passes it. The workflow copies that status into the comment.
+The reviewer does not judge release age. Renovate enforces `minimumReleaseAge` with its `renovate/stability-days` status, and `internalChecksFilter: "strict"` stops Renovate from opening a PR until a version passes it. The workflow copies that status into the comment as the release age at the last run. When a later run skips the review because the diff is unchanged, it still updates that line if the status changed.
 
 The agent reads the PR diff from its prompt and the exact reviewed commit under `review-context/`. Files in the repository root are the trusted base revision and hold the agent rules and configuration.
 

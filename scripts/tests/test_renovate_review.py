@@ -175,6 +175,22 @@ class PrepareTests(unittest.TestCase):
         result = self.prepare.prepare(DIFF, stale, status)
         self.assertEqual((result["skip"], result["comment_id"], result["age_state"]), ("false", "42", "success"))
 
+    def test_yaml_document_separator_changes_count(self):
+        removed = DIFF.replace("-          image: app:1.0@sha256:old", "----\n-          image: app:1.0@sha256:old")
+        self.assertNotEqual(self.prepare.fingerprint(DIFF), self.prepare.fingerprint(removed))
+
+    def test_refreshes_stale_age_line_without_new_review(self):
+        marker = self.prepare.diff_marker(self.prepare.fingerprint(DIFF))
+        body = "\n".join([self.prepare.STICKY_MARKER, marker, "## Renovate PR Review Summary", "", self.prepare.age_line("pending"), "", "rest"])
+        passed = {"statuses": [{"context": "renovate/stability-days", "state": "success"}]}
+        result = self.prepare.prepare(DIFF, [[comment(body)]], passed)
+        self.assertEqual((result["skip"], result["refresh_age"]), ("true", "true"))
+        self.assertIn(self.prepare.age_line("success"), result["refreshed_body"])
+        self.assertNotIn(self.prepare.age_line("pending"), result["refreshed_body"])
+        current = self.prepare.prepare(DIFF, [[comment(result["refreshed_body"])]], passed)
+        self.assertEqual(current["refresh_age"], "false")
+        self.assertIsNone(current["refreshed_body"])
+
     def test_reports_missing_age_check(self):
         self.assertEqual(self.prepare.prepare(DIFF, [], {"statuses": []})["age_state"], "not-reported")
 
@@ -211,15 +227,26 @@ class PublishTests(unittest.TestCase):
             self.publish.extract_review(REVIEW.replace("**Recommendation:** GO", "Recommendation: maybe"))
 
     def test_strips_fake_markers_and_defuses_mentions(self):
-        review = self.publish.extract_review(REVIEW + "\n<!-- renovate-review:sticky -->\nping @someone")
+        review = self.publish.extract_review(REVIEW + "\n<!-- renovate-review:sticky -->\nping @someone and see.@other")
         self.assertNotIn("<!--", review)
         self.assertIn("@\u200bsomeone", review)
+        self.assertIn(".@\u200bother", review)
         self.assertIn("prowlarr@sha256:abc", review)
 
     def test_body_carries_markers_and_workflow_age_result(self):
-        body = self.publish.build_body(REVIEW.strip(), "pending", "<!-- diff -->", "<!-- run -->")
+        body = self.publish.build_body(REVIEW.strip(), "AGE LINE", "<!-- diff -->", "<!-- run -->")
         self.assertTrue(body.startswith(self.publish.STICKY_MARKER + "\n<!-- diff -->\n<!-- run -->\n## Renovate PR Review Summary"))
-        self.assertIn("**Release age (Renovate `renovate/stability-days` check):** pending; Renovate will not automerge until it passes\n\n**PR:**", body)
+        self.assertIn("\n\nAGE LINE\n\n**PR:**", body)
+
+    def test_rejects_unfilled_recommendation_template(self):
+        with self.assertRaises(ValueError):
+            self.publish.extract_review(REVIEW.replace("**Recommendation:** GO —", "**Recommendation:** GO / NO-GO —"))
+        self.assertIn("NO-GO", self.publish.extract_review(REVIEW.replace("**Recommendation:** GO", "**Recommendation:** NO-GO")))
+
+    def test_strips_nested_and_unclosed_markers(self):
+        review = self.publish.extract_review(REVIEW + "\n<<!-- x -->!-- renovate-review:sticky -->\nhidden <!-- rest")
+        self.assertNotIn("<!--", review)
+        self.assertIn("&lt;!-- rest", review)
 
 
 class DeliveryTests(unittest.TestCase):
@@ -230,7 +257,7 @@ class DeliveryTests(unittest.TestCase):
 
     def test_requires_sticky_bot_comment_for_this_run(self):
         marker = "<!-- renovate-review:run:1:1:abc -->"
-        posted = comment(self.publish.build_body(REVIEW.strip(), "success", "<!-- diff -->", marker))
+        posted = comment(self.publish.build_body(REVIEW.strip(), "age", "<!-- diff -->", marker))
         self.assertTrue(self.delivery.delivered([[posted]], marker))
         self.assertFalse(self.delivery.delivered([], marker))
         self.assertFalse(self.delivery.delivered([[posted]], "<!-- renovate-review:run:2:1:abc -->"))
