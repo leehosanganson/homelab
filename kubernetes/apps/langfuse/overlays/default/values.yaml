@@ -62,14 +62,18 @@ langfuse:
         cpu: 100m
         memory: 256Mi
       limits:
-        memory: 2Gi
+        memory: 3Gi
   worker:
+    pod:
+      additionalEnvFrom:
+        - configMapRef:
+            name: langfuse-worker-env
     resources:
       requests:
         cpu: 100m
         memory: 256Mi
       limits:
-        memory: 1Gi
+        memory: 2Gi
 
 # CloudNativePG cluster defined in base/db/cluster.yaml.
 postgresql:
