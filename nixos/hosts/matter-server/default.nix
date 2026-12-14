@@ -12,7 +12,7 @@
     hostName = "matter-server";
     useDHCP = false;
     usePredictableInterfaceNames = false;
-    nameservers = [ "192.168.1.132" ];
+    nameservers = [ "192.168.1.211" "192.168.1.212" ];
     firewall = {
       enable = true;
       allowedTCPPorts = [ 22 80 ];
