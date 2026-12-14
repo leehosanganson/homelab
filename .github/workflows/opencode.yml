@@ -27,28 +27,49 @@ jobs:
           persist-credentials: false
 
       - name: Install validation tools
+        env:
+          KUBECTL_VERSION: v1.37.4
+          KUBECTL_SHA256: dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
+          HELM_VERSION: v3.22.2
+          HELM_SHA256: ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd
+          KUSTOMIZE_VERSION: v5.8.3
+          KUSTOMIZE_SHA256: cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61
+          KUBECONFORM_VERSION: v0.8.0
+          KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+          NIX_INSTALLER_VERSION: v3.24.5
         run: |
-          set -e
+          set -eo pipefail
           mkdir -p "$HOME/.local/bin"
           export PATH="$HOME/.local/bin:$PATH"
+          cd "$(mktemp -d)"
 
           # kubectl
-          curl -fsSL "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" -o "$HOME/.local/bin/kubectl"
-          chmod +x "$HOME/.local/bin/kubectl"
+          curl -fsSL -o kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          echo "${KUBECTL_SHA256}  kubectl" | sha256sum -c -
+          install -m 0755 kubectl "$HOME/.local/bin/kubectl"
 
           # helm
-          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          HELM_TARBALL="helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "$HELM_TARBALL" "https://get.helm.sh/${HELM_TARBALL}"
+          echo "${HELM_SHA256}  ${HELM_TARBALL}" | sha256sum -c -
+          tar -xzf "$HELM_TARBALL" linux-amd64/helm
+          install -m 0755 linux-amd64/helm "$HOME/.local/bin/helm"
 
           # kustomize
-          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
-          mv kustomize "$HOME/.local/bin/kustomize"
+          KUSTOMIZE_TARBALL="kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$KUSTOMIZE_TARBALL" "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/${KUSTOMIZE_TARBALL}"
+          echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TARBALL}" | sha256sum -c -
+          tar -xzf "$KUSTOMIZE_TARBALL" kustomize
+          install -m 0755 kustomize "$HOME/.local/bin/kustomize"
 
           # kubeconform
-          KUBECONFORM_VERSION=$(curl -s https://api.github.com/repos/yannh/kubeconform/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
-          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar -xz -C "$HOME/.local/bin" kubeconform
+          curl -fsSL -o kubeconform-linux-amd64.tar.gz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform-linux-amd64.tar.gz" | sha256sum -c -
+          tar -xzf kubeconform-linux-amd64.tar.gz kubeconform
+          install -m 0755 kubeconform "$HOME/.local/bin/kubeconform"
 
           # nix
-          curl -fsSL https://install.determinate.systems/nix | sh -s -- install --no-confirm
+          curl -fsSL "https://install.determinate.systems/nix/tag/${NIX_INSTALLER_VERSION}" | sh -s -- install --no-confirm
           . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
