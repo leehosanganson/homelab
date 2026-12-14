@@ -65,72 +65,41 @@ in
         mode = "0400";
       };
 
-      # k3s's containerd needs overlayfs, and flannel needs the vxlan CNI backend
-      # plus the bridge/netfilter stack for kube-proxy. Load all at boot because
-      # security.lockKernelModules (hardening module) disables runtime loading.
+      # Let the kernel load modules on demand. The hardening module locks
+      # module loading after boot, so every module k3s, Cilium, kube-router or
+      # a CSI driver might need had to be listed here in advance, and each
+      # missing one caused an outage that only a rebuild plus reboot could fix.
+      # On demand loading follows k3s/Cilium/CSI upgrades without changes here.
+      security.lockKernelModules = lib.mkForce false;
+
+      # Rarely used protocols with a history of kernel bugs: stop on demand
+      # loading for them. Nothing in this cluster uses them.
+      boot.blacklistedKernelModules = [
+        "dccp"
+        "sctp"
+        "rds"
+        "tipc"
+        "n_hdlc"
+        "ax25"
+        "netrom"
+        "rose"
+        "x25"
+        "appletalk"
+        "atm"
+        "can"
+        "af_802154"
+        "psnap"
+        "p8022"
+      ];
+
+      # Preload only modules that must exist before their first use, because
+      # no syscall triggers on demand loading for them. k3s's own modprobe
+      # calls fail on NixOS (modprobe is not on the k3s unit PATH).
       boot.kernelModules = [
-        "overlay" # containerd overlayfs snapshotter
-        "tun" # userspace WireGuard VPNs (e.g. Gluetun)
-        "vxlan" # flannel VXLAN CNI backend
-        "geneve" # Cilium migration overlay; load before hardening locks runtime module loading
-        "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
-        "veth" # flannel CNI pod<->bridge veth pairs
-        "bridge" # CNI bridge
-        "br_netfilter" # iptables/bridge filter for kube-proxy
-        "nf_conntrack" # connection tracking
-        "nf_nat" # NAT for kube-proxy
-        # K3s's embedded kube-router network policy controller uses ipsets,
-        # iptables extensions, and native nftables expressions for limit, NFLOG,
-        # and physdev rules. Load these before hardening locks runtime module loading.
-        "ip_set" # ipset netlink protocol
-        "ip_set_hash_ip" # pod IP sets
-        "ip_set_hash_net" # IP block sets
-        "xt_set" # iptables ipset matches
-        "xt_limit" # kube-router rate-limit match for the iptables-legacy backend
-        "xt_NFLOG" # kube-router logging target for the iptables-legacy backend
-        "xt_physdev" # kube-router bridge/physdev matches
-        "nft_limit" # iptables-nft translates -m limit to the native nft limit expression
-        "nft_log" # iptables-nft translates -j NFLOG to the native nft log expression
-        # netfilter/iptables extension modules the flannel CNI plugins need
-        # (portmap/-m comment, MASQUERADE, addrtype, MARK).
-        "xt_comment" # CNI portmap plugin -m comment
-        "xt_MASQUERADE" # pod<->external SNAT masquerade
-        "xt_multiport" # CNI portmap plugin -m multiport match
-        "xt_statistic" # kube-proxy -m statistic random (round-robin across multiple endpoints)
-        "xt_addrtype" # CNI addrtype rules
-        "xt_mark" # CNI MARK rules
-        "nft_chain_nat" # registers nat table chains (PREROUTING/POSTROUTING) for iptables-nft/DNAT
-        "xt_nat" # DNAT/SNAT target for iptables-nft compat (CNI portmap)
-        "xt_CT" # Cilium iptables-based masquerading connection-tracking target
-        "xt_socket" # Cilium transparent proxy iptables -m socket --transparent match
-        "xt_TPROXY" # Cilium DNS proxy transparent-proxy iptables target
-        "ipt_REJECT" # REJECT target (IPv4) used by kube-proxy KUBE rules (ClusterIP reachability)
-        "ip6t_REJECT" # REJECT target (IPv6) — token/parity module required if IPv6 is enabled
-        "ip_tables" # IPv4 rule infrastructure (legacy iptables compat for CNI)
-        "ip6_tables" # IPv6 rule infrastructure (legacy iptables compat for CNI)
-        # NFS client modules for the csi-nfs driver (mounts happen from the host
-        # kernel; runtime module loading is locked by hardening).
-        "nfs"
-        "nfsv4"
-        # Filesystem modules for CSI-provisioned volumes (Synology CSI volumes
-        # are formatted ext4/btrfs/xfs; ext4 is already loaded for the rootfs).
-        "btrfs"
-        "xfs"
-        # btrfs checksums need crc32c via the crypto API at mount time; runtime
-        # module loading is locked by hardening, so it must load at boot.
-        "xfrm_user" # Cilium's netlink handle opens NETLINK_XFRM even when encryption is disabled
-        "nfnetlink" # Cilium's netlink handle opens NETLINK_NETFILTER in route/reconciler
-        "cls_bpf" # Cilium eBPF TC classifier
-        "sch_ingress" # Cilium eBPF TC ingress qdisc
-        "iptable_filter"
-        "iptable_nat"
-        "iptable_mangle"
-        "iptable_raw"
-        "ip6table_filter"
-        "ip6table_nat"
-        "ip6table_mangle"
-        "ip6table_raw"
-        "crc32c_cryptoapi"
+        "overlay" # containerd overlayfs snapshotter; k3s checks for it at start
+        "br_netfilter" # creates net.bridge.bridge-nf-call-* sysctls kube-proxy and CNI need
+        "nf_conntrack" # creates net.netfilter.nf_conntrack_* sysctls kube-proxy sets at start
+        "tun" # /dev/net/tun for userspace VPN pods (e.g. Gluetun)
       ];
 
       zramSwap.enable = false;
