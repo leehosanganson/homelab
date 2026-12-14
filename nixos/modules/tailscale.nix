@@ -27,6 +27,7 @@ in
     # tailscaled installs these rules in client mode too, so load them on every host.
     # Mirrors nixos/modules/k3s.nix.
     boot.kernelModules = [
+      "tun" # tailscaled's own modprobe races the lock at boot
       "nf_nat"
       "nft_chain_nat"
       "xt_MASQUERADE"
