@@ -10,7 +10,7 @@ The LiteLLM provider's whole-request timeout is 1,200,000 milliseconds (20 minut
 
 ## Review flow
 
-The agent does not post anything. It has no shell, no GitHub token, and can only delegate to the read-only `dependency-explore` subagent, because general subagents allow every tool. Its final message is the review. `scripts/renovate-review-publish.py` checks that the message has every section and a GO or NO-GO recommendation, then the workflow posts it. A run whose agent output fails this check fails without posting.
+The agent does not post anything. It has no shell, no GitHub token, and can only delegate to the read-only `dependency-explore` subagent, because general subagents allow every tool. Its final message is the review. `scripts/renovate-review-publish.py` checks that the message has every section and a GO or NO-GO recommendation, then the workflow posts it. A run whose agent output fails this check fails without posting. If OpenCode exits with an error after a recovered provider error, the workflow still posts a valid review, and the run stays failed so the error is not hidden.
 
 Each PR has one review comment, marked `<!-- renovate-review:sticky -->`. A new review edits that comment instead of adding another. Older comments from before this flow stay as they are.
 

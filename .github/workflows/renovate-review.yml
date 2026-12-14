@@ -150,7 +150,9 @@ jobs:
 
       - name: Post sticky review comment
         id: publish
-        if: ${{ steps.review.outcome == 'success' }}
+        # OpenCode can exit 1 after a recovered provider error and still write a valid
+        # review. The publish script validates the output either way and fails closed.
+        if: ${{ !cancelled() && (steps.review.outcome == 'success' || steps.review.outcome == 'failure') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUM: ${{ steps.pr-details.outputs.number }}
