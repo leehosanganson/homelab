@@ -1,0 +1,16 @@
+# Flux dry-runs every ExternalSecret through this validating webhook. With one
+# replica, draining its node left the webhook without endpoints and failed the
+# production Kustomizations until it was rescheduled.
+webhook:
+  replicaCount: 2
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  topologySpreadConstraints:
+    - labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: external-secrets-webhook
+          app.kubernetes.io/instance: external-secrets
+      maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
