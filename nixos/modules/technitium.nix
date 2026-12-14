@@ -9,9 +9,14 @@ let
     iptables -w -A nixos-fw -i eth0 -s ${ip} -p tcp --dport 5380 -j nixos-fw-accept
   '') haproxyIPs;
   reconciler = ../scripts/technitium-reconcile.py;
+  # Technitium treats a block-list URL that starts with "!" as an allow list.
+  # The store path changes with the contents, so an edit changes the URL and
+  # makes both cluster nodes reload their lists.
+  allowList = pkgs.writeText "technitium-allowlist.txt" (lib.concatLines cfg.allowedDomains);
   reconcileConfig = pkgs.writeText "technitium-reconcile.json" (builtins.toJSON {
     clusterDomain = cfg.clusterDomain;
-    blockListUrls = cfg.blockListUrls;
+    blockListUrls = cfg.blockListUrls ++ lib.optional (cfg.allowedDomains != [ ]) "!file://${allowList}";
+    forwarders = cfg.forwarders;
     zones = cfg.zones;
   });
   reconcileService = "technitium-dns-reconcile";
@@ -39,6 +44,22 @@ in
         "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt"
       ];
       description = "Desired Technitium blocking list URLs.";
+    };
+
+    allowedDomains = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        # Used by the media apps; listed in Hagezi NSFW.
+        "dmhy.org"
+        "assrt.net"
+      ];
+      description = "Domains, with their subdomains, that are never blocked.";
+    };
+
+    forwarders = lib.mkOption {
+      type = lib.types.nonEmptyListOf lib.types.str;
+      default = [ "1.1.1.1" "9.9.9.9" ];
+      description = "Upstream DNS servers that Technitium forwards queries to over UDP.";
     };
 
     zones = lib.mkOption {

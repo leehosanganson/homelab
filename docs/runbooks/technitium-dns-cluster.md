@@ -89,24 +89,42 @@ writing as soon as it is no longer reported as primary.
 ## Declarative DNS and block lists
 
 The shared NixOS module owns the desired state through its non-secret
-`homelab.technitium.clusterDomain`, `blockListUrls`, and `zones` options. It
-serializes those values into a JSON file in the Nix store. The Python reconciler
-reads that file at runtime; it contains no desired DNS data constants. The API
-token remains external and is loaded only at runtime from the SOPS credential.
+`homelab.technitium.clusterDomain`, `blockListUrls`, `allowedDomains`,
+`forwarders`, and `zones` options. It serializes those values into a JSON file
+in the Nix store. The Python reconciler reads that file at runtime; it contains
+no desired DNS data constants. The API token remains external and is loaded
+only at runtime from the SOPS credential.
 
-The primary reconciler sets only `enableBlocking=true` and the exact four
-block-list URLs below. Other Technitium settings are not submitted to the
-settings API and remain unchanged.
+The primary reconciler sets only `enableBlocking=true`, the exact block-list
+URLs below, and the forwarders. Other Technitium settings are not submitted to
+the settings API and remain unchanged. It submits a setting only when the
+current value differs.
 
 - Hagezi Pro: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt`
 - Hagezi Popup Ads: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/popupads.txt`
 - Hagezi Fake: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/fake.txt`
 - Hagezi NSFW: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt`
+- Allow list: `!file:///nix/store/<hash>-technitium-allowlist.txt`
+
+Technitium reads a block-list URL that starts with `!` as an allow list. A
+listed domain and all its subdomains are never blocked. The module writes the
+`allowedDomains` option (`dmhy.org` and `assrt.net`, which the media apps use
+and Hagezi NSFW blocks) to a file in the Nix store. Both hosts have that file
+because the reconciler configuration refers to it. A change to the list
+changes the store path, so the URL changes and both nodes reload their lists.
+Deploy `technitium-2` no later than `technitium-1`: if the secondary gets the
+new URL before it has the file, it logs that the allow list was not found and
+does not apply it until its next list update (every 24 hours).
+
+The reconciler sets the forwarders to `1.1.1.1` and `9.9.9.9` over UDP, the
+same upstream servers that Pi-hole used. The cluster syncs this setting to the
+secondary. Without forwarders, Technitium resolves names itself from the root
+servers, which gave occasional `SERVFAIL` answers that Pi-hole did not give.
 
 It also ensures that `home.lab` and `homelab.leehosanganson.dev` are Primary
 zones and members of the auto-created catalog
 `cluster-catalog.technitium-cluster.infra.leehosanganson.dev`. The module's
-`zones` option declares the 18 `home.lab` host-to-address mappings and the apex
+`zones` option declares the 17 `home.lab` host-to-address mappings and the apex
 and wildcard A records in `homelab.leehosanganson.dev`; both latter records
 point to `192.168.1.250`.
 
@@ -176,8 +194,9 @@ python3 nixos/scripts/test_technitium_reconcile.py
 
 They cover cluster and primary-role gates for both `nodes` and `clusterNodes`,
 missing or malformed node data, API and authorization failures, exact
-block-list settings and the state returned after a JSON settings write,
-preservation of unrelated settings and DNS records, zone/catalog membership,
+block-list and forwarder settings, writes of drifted settings only, the state
+returned after a JSON settings write, preservation of unrelated settings and
+DNS records, zone/catalog membership,
 disabled-zone and disabled-record preflight, duplicate-record detection,
 idempotence, and bearer-token handling. They do not connect to either server.
 
@@ -196,7 +215,8 @@ cluster, or activate the configurations. To verify live DNS after a separately
 authorized setup, query both resolver addresses for a selected `home.lab` name,
 the `homelab.leehosanganson.dev` apex, and a subdomain wildcard match. Also
 confirm in the Technitium console that both zones are catalog members and that
-the blocking configuration contains exactly the four URLs above.
+the blocking configuration contains exactly the URLs above and the
+forwarders are `1.1.1.1` and `9.9.9.9`.
 
 Technitium clustering is not client failover. Configure each DNS client with
 both `192.168.1.211` and `192.168.1.212` in its resolver list, with the desired
