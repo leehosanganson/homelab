@@ -4,3 +4,20 @@ resources:
   - gotk-components.yaml
   - gotk-sync.yaml
   - object-identity-rbac.yaml
+  - source-controller-cilium-bootstrap.yaml
+# Never prune Flux's own namespace or CRDs: deleting a CRD deletes every
+# object of that kind in the cluster.
+patches:
+  - target:
+      kind: Namespace
+      name: flux-system
+    patch: |
+      - op: add
+        path: /metadata/annotations/kustomize.toolkit.fluxcd.io~1prune
+        value: disabled
+  - target:
+      kind: CustomResourceDefinition
+    patch: |
+      - op: add
+        path: /metadata/annotations/kustomize.toolkit.fluxcd.io~1prune
+        value: disabled
