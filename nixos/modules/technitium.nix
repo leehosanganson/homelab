@@ -100,6 +100,10 @@ in
         extraCommands = ''
           iptables -w -A nixos-fw -i eth0 -p udp --dport 53 -j nixos-fw-accept
           iptables -w -A nixos-fw -i eth0 -p tcp --dport 53 -j nixos-fw-accept
+          # Tailnet clients reach this host's own LAN address through its
+          # subnet route, so their queries arrive on tailscale0.
+          iptables -w -A nixos-fw -i tailscale0 -p udp --dport 53 -j nixos-fw-accept
+          iptables -w -A nixos-fw -i tailscale0 -p tcp --dport 53 -j nixos-fw-accept
           ${peerRules}
           ${adminProxyRules}
         '';

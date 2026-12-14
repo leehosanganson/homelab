@@ -3,6 +3,7 @@
     ../../modules/users.nix
     ../../modules/hardening.nix
     ../../modules/technitium.nix
+    ../../modules/tailscale.nix
     ../../modules/auto-upgrade.nix
     ../../modules/disko.nix
     ../../modules/sops-bootstrap.nix
@@ -31,4 +32,10 @@
     clusterDomain = "technitium-cluster.infra.leehosanganson.dev";
     reconciliation.enable = true;
   };
+
+  # Advertise the LAN subnet to the tailnet so remote clients can reach
+  # internal services (resolved by Technitium → HAProxy VIP 192.168.1.250).
+  homelab.tailscale.subnetRoutes = [ "192.168.1.0/24" ];
+  # Let tailnet clients route their internet traffic through the homelab.
+  homelab.tailscale.exitNode = true;
 }
