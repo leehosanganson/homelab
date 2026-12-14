@@ -1,4 +1,4 @@
-"""Regression checks for the open-ended Renovate review context budget."""
+"""Regression checks for the Renovate review workflow, scripts, and agent boundaries."""
 
 import importlib.util
 import json
@@ -109,21 +109,164 @@ class ReplayTargetTests(unittest.TestCase):
                 self.target.validate(self.pr(), "owner/repo", number)
 
 
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+REVIEW = """## Renovate PR Review Summary
+
+**PR:** 1416 — update prowlarr digest
+
+### 1. Breaking Changes
+None detected
+
+### 2. Security Risk
+No HIGH/CRITICAL vulnerabilities found
+
+### 3. Version Compatibility
+All dependencies in sync
+
+### 4. Deployment Impact
+No deployment impact expected
+
+### 5. Upgrade Rationale
+Routine rebuild of linuxserver/prowlarr@sha256:abc.
+
+**Recommendation:** GO — routine digest refresh
+"""
+
+DIFF = """diff --git a/kubernetes/apps/x/deployment.yaml b/kubernetes/apps/x/deployment.yaml
+index 1111111..2222222 100644
+--- a/kubernetes/apps/x/deployment.yaml
++++ b/kubernetes/apps/x/deployment.yaml
+@@ -20,7 +20,7 @@ spec:
+       containers:
+-          image: app:1.0@sha256:old
++          image: app:1.0@sha256:new
+"""
+
+
+def comment(body, login="github-actions[bot]", id=7):
+    return {"id": id, "user": {"login": login}, "body": body}
+
+
+class PrepareTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.prepare = load("prepare", "scripts/renovate-review-prepare.py")
+
+    def test_rebase_keeps_fingerprint_but_version_change_does_not(self):
+        rebased = DIFF.replace("index 1111111..2222222", "index 3333333..4444444").replace("@@ -20,7 +20,7 @@", "@@ -25,7 +25,7 @@")
+        self.assertEqual(self.prepare.fingerprint(DIFF), self.prepare.fingerprint(rebased))
+        self.assertNotEqual(self.prepare.fingerprint(DIFF), self.prepare.fingerprint(DIFF.replace("sha256:new", "sha256:newer")))
+
+    def test_skips_only_when_sticky_bot_comment_covers_this_diff(self):
+        marker = self.prepare.diff_marker(self.prepare.fingerprint(DIFF))
+        status = {"statuses": [{"context": "renovate/stability-days", "state": "success"}]}
+        reviewed = [[comment(self.prepare.STICKY_MARKER + marker)]]
+        self.assertEqual(self.prepare.prepare(DIFF, reviewed, status)["skip"], "true")
+        self.assertEqual(self.prepare.prepare(DIFF, reviewed, status, force=True)["skip"], "false")
+        self.assertEqual(self.prepare.prepare(DIFF, [[comment(marker)]], status)["skip"], "false")
+        self.assertEqual(self.prepare.prepare(DIFF, [[comment(self.prepare.STICKY_MARKER + marker, login="someone")]], status)["skip"], "false")
+        stale = [[comment(self.prepare.STICKY_MARKER + self.prepare.diff_marker("0" * 16), id=42)]]
+        result = self.prepare.prepare(DIFF, stale, status)
+        self.assertEqual((result["skip"], result["comment_id"], result["age_state"]), ("false", "42", "success"))
+
+    def test_reports_missing_age_check(self):
+        self.assertEqual(self.prepare.prepare(DIFF, [], {"statuses": []})["age_state"], "not-reported")
+
+    def test_truncates_large_diffs_for_the_prompt(self):
+        text = self.prepare.truncate("x" * 30000)
+        self.assertLess(len(text), 21000)
+        self.assertIn("review-context/", text)
+
+
+class PublishTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.publish = load("publish", "scripts/renovate-review-publish.py")
+
+    def events(self, *messages):
+        lines = ["not json", json.dumps({"type": "step_start", "part": {}})]
+        for index, texts in enumerate(messages):
+            for text in texts:
+                lines.append(json.dumps({"type": "text", "part": {"messageID": f"msg_{index}", "text": text}}))
+        return lines
+
+    def test_uses_last_message_with_review_and_drops_preamble(self):
+        text = self.publish.final_text(self.events(["thinking"], ["Here it is:\n\n```markdown\n" + REVIEW[:40], REVIEW[40:] + "```"]))
+        review = self.publish.extract_review(text)
+        self.assertTrue(review.startswith("## Renovate PR Review Summary"))
+        self.assertTrue(review.endswith("routine digest refresh"))
+
+    def test_rejects_missing_review_sections_or_recommendation(self):
+        with self.assertRaises(ValueError):
+            self.publish.final_text(self.events(["Let me search for CVEs"]))
+        with self.assertRaises(ValueError):
+            self.publish.extract_review(REVIEW.replace("### 2. Security Risk", "### 2. Notes"))
+        with self.assertRaises(ValueError):
+            self.publish.extract_review(REVIEW.replace("**Recommendation:** GO", "Recommendation: maybe"))
+
+    def test_strips_fake_markers_and_defuses_mentions(self):
+        review = self.publish.extract_review(REVIEW + "\n<!-- renovate-review:sticky -->\nping @someone")
+        self.assertNotIn("<!--", review)
+        self.assertIn("@\u200bsomeone", review)
+        self.assertIn("prowlarr@sha256:abc", review)
+
+    def test_body_carries_markers_and_workflow_age_result(self):
+        body = self.publish.build_body(REVIEW.strip(), "pending", "<!-- diff -->", "<!-- run -->")
+        self.assertTrue(body.startswith(self.publish.STICKY_MARKER + "\n<!-- diff -->\n<!-- run -->\n## Renovate PR Review Summary"))
+        self.assertIn("**Release age (Renovate `renovate/stability-days` check):** pending; Renovate will not automerge until it passes\n\n**PR:**", body)
+
+
 class DeliveryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("delivery", ROOT / "scripts/renovate-review-delivery.py")
-        cls.delivery = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.delivery)
+        cls.delivery = load("delivery", "scripts/renovate-review-delivery.py")
+        cls.publish = load("publish", "scripts/renovate-review-publish.py")
 
-    def test_requires_bot_comment_for_this_run_and_commit(self):
-        marker = "<!-- renovate-review:1:1:abc -->"
-        comment = {"user": {"login": "github-actions[bot]"}, "body": marker + "\\n## PR Review Summary\\nRecommendation: NO-GO"}
-        self.assertTrue(self.delivery.delivered([[comment]], marker))
+    def test_requires_sticky_bot_comment_for_this_run(self):
+        marker = "<!-- renovate-review:run:1:1:abc -->"
+        posted = comment(self.publish.build_body(REVIEW.strip(), "success", "<!-- diff -->", marker))
+        self.assertTrue(self.delivery.delivered([[posted]], marker))
         self.assertFalse(self.delivery.delivered([], marker))
-        self.assertFalse(self.delivery.delivered([[comment]], "other-run"))
-        comment["user"]["login"] = "someone-else"
-        self.assertFalse(self.delivery.delivered([[comment]], marker))
+        self.assertFalse(self.delivery.delivered([[posted]], "<!-- renovate-review:run:2:1:abc -->"))
+        self.assertFalse(self.delivery.delivered([[comment(marker + REVIEW)]], marker))
+        posted["user"]["login"] = "someone-else"
+        self.assertFalse(self.delivery.delivered([[posted]], marker))
+
+
+class AgentBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.config = json.loads((ROOT / ".github/opencode/opencode.json").read_text())
+        self.workflow = (ROOT / ".github/workflows/renovate-review.yml").read_text()
+
+    def test_review_agents_cannot_run_shell_or_reach_general_subagents(self):
+        reviewer = self.config["agent"]["dependency-reviewer"]["permission"]
+        self.assertEqual(reviewer["bash"], "deny")
+        self.assertEqual(reviewer["question"], "deny")
+        self.assertEqual(reviewer["task"], {"*": "deny", "dependency-explore": "allow"})
+        explore = self.config["agent"]["dependency-explore"]["permission"]
+        for tool in ("bash", "edit", "task", "webfetch", "websearch"):
+            self.assertEqual(explore[tool], "deny", tool)
+
+    def test_agent_step_gets_no_github_token_and_never_posts(self):
+        start = self.workflow.index("- name: Run OpenCode Review Agent")
+        step = self.workflow[start:self.workflow.index("- name:", start + 1)]
+        self.assertNotIn("GITHUB_TOKEN", step)
+        self.assertNotIn("gh pr comment", step)
+        self.assertNotIn("Fallback rule", self.workflow)
+
+    def test_review_format_matches_publish_validation(self):
+        publish = load("publish", "scripts/renovate-review-publish.py")
+        template = (ROOT / ".github/PULL_REQUEST_TEMPLATE/dependency-reviewer.md").read_text()
+        self.assertTrue(template.startswith(publish.HEADING))
+        for name in publish.SECTIONS:
+            self.assertIn(name, template)
+        self.assertNotIn("Release Age", template)
 
 
 if __name__ == "__main__":

@@ -8,8 +8,18 @@ The LiteLLM local-model configuration requests `reasoningEffort: "low"`. OpenCod
 
 The LiteLLM provider's whole-request timeout is 1,200,000 milliseconds (20 minutes); incoming stream data does not reset it. The stream-idle timeout remains 60 seconds. A failed replay spent about 92 seconds processing input and generated at about 8.5 tokens per second until the former 600-second request timeout. At that speed, the full output allowance needs about 17.6 minutes including input processing. These observations justify a larger finite allowance, not a guarantee of completion or a measured speedup from low reasoning. The workflow's 45-minute job limit still bounds the full review. LiteLLM's `local-model` route uses `timeout: 1200` seconds, while other routes retain the global 600-second default. Gateway streaming timeouts bound reads, not total stream duration; the client still enforces the whole-request deadline. Changing the gateway file also updates its rollout checksum; deploying it requires separate approval.
 
-The `renovate-review` workflow accepts a manual `pr_number` input for replaying an existing open, same-repository Renovate PR. Run it from the trusted workflow revision; it validates the target and checks out the exact PR head under `review-context/`. Agent rules and configuration remain in the trusted checkout. A replay performs a real review and can post another summary comment, so do not launch duplicate runs for the same PR.
+## Review flow
 
-Measure workflow completion and comment delivery separately. A NO-GO recommendation is a completed review, not an execution failure. A comment posted after a recovered provider error can still accompany OpenCode exit code 1; do not hide that error or count it as a clean execution. Compare results by workflow revision, target commit, model, and runtime version. Historical connection-refused failures are a separate category from context-limit failures.
+The agent does not post anything. It has no shell, no GitHub token, and can only delegate to the read-only `dependency-explore` subagent, because general subagents allow every tool. Its final message is the review. `scripts/renovate-review-publish.py` checks that the message has every section and a GO or NO-GO recommendation, then the workflow posts it. A run whose agent output fails this check fails without posting.
 
-Run the local regression checks with `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests -p test_renovate_review.py`. These validate the context-budget contract and target guard, not live model quality or end-to-end completion.
+Each PR has one review comment, marked `<!-- renovate-review:sticky -->`. A new review edits that comment instead of adding another. Older comments from before this flow stay as they are.
+
+Before starting the agent, `scripts/renovate-review-prepare.py` hashes the changed lines of the PR diff. If the sticky comment already covers that hash, the run stops early. A Renovate rebase onto a newer `main` keeps the same hash, so it does not start a new review. A new version or digest changes the hash and does.
+
+The reviewer does not judge release age. Renovate enforces `minimumReleaseAge` with its `renovate/stability-days` status, and `internalChecksFilter: "strict"` stops Renovate from opening a PR until a version passes it. The workflow copies that status into the comment.
+
+The agent reads the PR diff from its prompt and the exact reviewed commit under `review-context/`. Files in the repository root are the trusted base revision and hold the agent rules and configuration.
+
+The `renovate-review` workflow accepts a manual `pr_number` input for replaying an existing open, same-repository Renovate PR. Run it from the trusted workflow revision; it validates the target and checks out the exact PR head under `review-context/`. A replay of an already reviewed diff stops early; set `force` to review it again.
+
+Run the local regression checks with `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests -p test_renovate_review.py`. These validate the context-budget contract, the target guard, the review scripts, and the agent permission boundary, not live model quality or end-to-end completion.

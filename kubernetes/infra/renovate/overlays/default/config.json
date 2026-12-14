@@ -14,7 +14,7 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   
-  "internalChecksFilter": "flexible",
+  "internalChecksFilter": "strict",
   "minimumReleaseAge": "14 days",
   "packageRules": [
     {
