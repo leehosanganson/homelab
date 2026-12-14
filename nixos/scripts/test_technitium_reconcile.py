@@ -279,6 +279,19 @@ class ReconciliationTests(unittest.TestCase):
         self.assertGreater(first_write_count, 0)
         self.assertFalse(any(call[0] == "POST" for call in api.calls))
 
+    def test_zone_without_records_is_created_in_catalog_and_left_empty(self):
+        config = {**TEST_CONFIG, "zones": {**TEST_CONFIG["zones"], "use-application-dns.net": []}}
+        api = FakeAPI()
+
+        reconciler.reconcile(api, config)
+
+        self.assertEqual(api.options["use-application-dns.net"]["catalog"], catalog_zone())
+        self.assertEqual(api.records["use-application-dns.net"], [])
+        self.assertFalse(any(
+            call[0] == "POST" and call[1] == "/api/zones/records/add" and call[2]["zone"] == "use-application-dns.net"
+            for call in api.calls
+        ))
+
     def test_existing_exact_record_is_not_added_twice_and_different_address_is_preserved(self):
         exact = TEST_CONFIG["zones"]["home.lab"][0]
         api = FakeAPI(
