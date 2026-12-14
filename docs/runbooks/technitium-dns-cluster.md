@@ -94,7 +94,7 @@ serializes those values into a JSON file in the Nix store. The Python reconciler
 reads that file at runtime; it contains no desired DNS data constants. The API
 token remains external and is loaded only at runtime from the SOPS credential.
 
-The primary reconciler sets only `enableBlocking=true` and the exact four
+The primary reconciler sets only `enableBlocking=true` and the exact seven
 block-list URLs below. Other Technitium settings are not submitted to the
 settings API and remain unchanged.
 
@@ -102,13 +102,29 @@ settings API and remain unchanged.
 - Hagezi Popup Ads: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/popupads.txt`
 - Hagezi Fake: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/fake.txt`
 - Hagezi NSFW: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt`
+- Hagezi Threat Intelligence Feeds (medium): `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.medium.txt`
+- Hagezi Encrypted DNS: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh.txt`
+- Hagezi Windows/Office native tracker: `https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.winoffice.txt`
+
+The selection was checked against a week of household queries from the Pi-hole
+logs. Threat feeds blocked none of them. The encrypted-DNS list blocks
+`dns.google`, `cloudflare-dns.com` and iCloud Private Relay so that browsers
+and apps fall back to this resolver instead of bypassing it; Pi-hole blocked
+Private Relay by default. Pro++ and the Apple native tracker list were
+rejected because they blocked Intercom chat, Google Tag Manager, Instagram and
+`xp.apple.com`. Hagezi deliberately leaves `doubleclick.net`,
+`ad.doubleclick.net`, `adservice.google.com`, `connect.facebook.net` and
+`amazon-adsystem.com` unblocked because blocking them breaks shopping links and
+logins.
 
 It also ensures that `home.lab` and `homelab.leehosanganson.dev` are Primary
 zones and members of the auto-created catalog
 `cluster-catalog.technitium-cluster.infra.leehosanganson.dev`. The module's
-`zones` option declares the 18 `home.lab` host-to-address mappings and the apex
+`zones` option declares the 17 `home.lab` host-to-address mappings and the apex
 and wildcard A records in `homelab.leehosanganson.dev`; both latter records
-point to `192.168.1.250`.
+point to `192.168.1.250`. It also declares an empty `use-application-dns.net`
+zone: Firefox's canary domain, whose answer without addresses stops Firefox
+from enabling DNS-over-HTTPS by default.
 
 The reconciler adds missing address records with overwrite disabled. It does
 not replace whole zones or delete records. Technitium does not provide a

@@ -37,6 +37,12 @@ in
         "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/popupads.txt"
         "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/fake.txt"
         "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt"
+        # Malware, phishing and scam domains; no hits on a week of household traffic.
+        "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.medium.txt"
+        # Encrypted DNS endpoints and iCloud Private Relay, so clients fall back to
+        # this resolver instead of silently bypassing blocking.
+        "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh.txt"
+        "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.winoffice.txt"
       ];
       description = "Desired Technitium blocking list URLs.";
     };
@@ -78,6 +84,9 @@ in
           { domain = "homelab.leehosanganson.dev"; ipAddress = "192.168.1.250"; }
           { domain = "*.homelab.leehosanganson.dev"; ipAddress = "192.168.1.250"; }
         ];
+        # Firefox's canary: an answer without addresses stops it from enabling
+        # DNS-over-HTTPS by default and bypassing blocking.
+        "use-application-dns.net" = [ ];
       };
       description = "Desired A records grouped by Technitium zone.";
     };
