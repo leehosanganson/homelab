@@ -5,3 +5,12 @@ resources:
   - ../../base
   - secret-store.yaml
   - test-secret.yaml
+
+configMapGenerator:
+  - files:
+      - values.yaml
+    name: external-secrets-values
+    options:
+      disableNameSuffixHash: true
+      labels:
+        helm.toolkit.fluxcd.io/watch: "true"
