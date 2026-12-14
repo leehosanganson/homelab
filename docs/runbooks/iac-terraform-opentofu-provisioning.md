@@ -197,6 +197,10 @@ tofu apply
 
 New VMs start automatically (`started = true`). On first boot the blank disk falls back to the installer ISO, which gets a DHCP IP. OpenTofu selects a usable guest IPv4 address from the guest agent, checks root SSH, then calls `provision.sh`; a missing address stops the apply. Check the guest console and agent before retrying. After installation, use the host's configured static IP for `rebuild.sh`. Verify root SSH and the expected service on that IP before declaring provisioning complete. Later power-state changes are ignored by the VM resource; apply is not a general start command.
 
+## Hardware Changes Wait for a Proxmox Reboot
+
+VMs use `virtio-scsi-single` with an IO thread and the SSD flag on the root disk, so each disk gets its own IO thread and the guest sees the disk as non-rotational. The resource sets `reboot_after_update = false`, so `tofu apply` never restarts a VM; when a change needs a restart, apply succeeds with the warning `a reboot is required to apply configuration changes`. Proxmox stores controller and disk changes as pending (`qm config <vmid> --current` shows the running values; `qm pending <vmid>` shows the queue). A reboot from inside the guest does not apply them; only a Proxmox-side restart does. For a K3s node, drain it first, then run `qm reboot <vmid>` on its Proxmox host and verify `lsblk -d -o NAME,ROTA` reports `0` in the guest. Pending changes on other VMs take effect at their next Proxmox-side restart or host reboot. Changes that need the VM powered off, such as a disk resize, a disk move between datastores, or a TPM change, make the apply fail instead; drain the node, shut the VM down with `qm shutdown <vmid>`, apply, then start it and verify it.
+
 ## Root SSH Access Required for rebuild.sh
 
 `rebuild.sh` connects as `root`. The NixOS config must include your SSH public key in `users.users.root.openssh.authorizedKeys.keys`.

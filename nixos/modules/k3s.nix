@@ -9,6 +9,14 @@ let
   nodeIPs = import ./k3s-node-ips.nix;
   peerIPs = lib.filter (ip: ip != nodeIPs.${config.networking.hostName}) (lib.attrValues nodeIPs);
 
+  # Leader leases for the control-plane controllers: a failed-over leader takes
+  # up to 60s to replace, in exchange for surviving etcd stalls up to 40s.
+  leaseFlags = [
+    "leader-elect-lease-duration=60s"
+    "leader-elect-renew-deadline=40s"
+    "leader-elect-retry-period=5s"
+  ];
+
   # kube-router can ACCEPT local probes before CILIUM_OUTPUT marks their identity.
   # Match Cilium's exclusions; mark only traffic routed through its host device.
   ciliumHostMarkRule = "OUTPUT -o cilium_host -m mark ! --mark 0xd00/0xf00 -m mark ! --mark 0xe00/0xf00 -m mark ! --mark 0x400/0xf00 -m mark ! --mark 0xa00/0xe00 -m mark ! --mark 0x800/0xe00 -m comment --comment 'homelab: preserve Cilium host identity before kube-router' -j MARK --set-xmark 0xc00/0xf00";
@@ -124,15 +132,35 @@ in
           "--kubelet-arg=eviction-soft-grace-period=memory.available=30s"
         ] ++ [
           "--kubelet-arg=eviction-hard=memory.available<400Mi,nodefs.available<10%,imagefs.available<15%,nodefs.inodesFree<5%,imagefs.inodesFree<5%"
-        ] ++ lib.optionals isServer [
+        ] ++ lib.optionals isServer ([
           "--kube-apiserver-arg=enable-aggregator-routing=true"
-        ];
+          # The servers' etcd disks are shared consumer NVMe drives whose syncs
+          # stall for seconds when other VMs write heavily. With the defaults
+          # (100ms heartbeat, 1s election) each stall changed the etcd leader.
+          "--etcd-arg=heartbeat-interval=500"
+          "--etcd-arg=election-timeout=5000"
+        ] ++ lib.concatMap (component: map (flag: "--${component}-arg=${flag}") leaseFlags) [
+          # A lease renewal that misses its deadline makes the whole k3s process
+          # exit, restarting this server's API server and etcd member too. With
+          # the defaults (10s deadline) this happened about once a day.
+          "kube-controller-manager"
+          "kube-cloud-controller-manager"
+          "kube-scheduler"
+        ]);
         disable = lib.optionals isServer [
           # Will be managed by FluxCD
           "metrics-server"
           "traefik"
         ];
         tokenFile = config.sops.secrets."k3s-token".path;
+      };
+
+      # k3s's own controllers (deploy, helm) hold a separate lease, set only
+      # through these variables. Defaults are 45s/30s/2s.
+      systemd.services.k3s.environment = lib.mkIf isServer {
+        CATTLE_ELECTION_LEASE_DURATION = "90s";
+        CATTLE_ELECTION_RENEW_DEADLINE = "60s";
+        CATTLE_ELECTION_RETRY_PERIOD = "5s";
       };
     }
 

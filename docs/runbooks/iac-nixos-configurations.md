@@ -100,6 +100,10 @@ K3s embeds kube-router's NetworkPolicy controller. The shared K3s module turns o
 
 After any change to these kernel settings, use the staged NixOS host rollout process. Before a host reboot, cordon and drain that node; respect PodDisruptionBudgets and stop if eviction is blocked rather than forcing it. Reboot only one node at a time, then verify its workloads recover before proceeding to another node. Do not restart K3s or reboot multiple cluster nodes together. Verify the K3s log reports the network-policy controller started and its policy sync succeeds, then test both an allowed source and a denied source against the selected workload before relying on policy isolation. Nodes not managed by this NixOS flake need equivalent prerequisites and separate verification; this procedure does not configure them.
 
+### K3s control-plane timeouts
+
+The K3s servers keep etcd on shared consumer NVMe drives, where a disk sync can stall for several seconds while other VMs write heavily. With upstream defaults, each stall changed the etcd leader, and a missed lease renewal made the whole K3s process exit, which also restarted that server's API server and etcd member. The shared K3s module therefore sets, on servers only, an etcd heartbeat of 500 ms with a 5 s election timeout; a 60 s lease, 40 s renew deadline, and 5 s retry period for the controller manager, cloud controller manager, and scheduler; and `CATTLE_ELECTION_*` values of 90 s, 60 s, and 5 s for K3s's own controllers. The cost is slower failover: a dead leader is replaced after up to 60 s (90 s for K3s's controllers), and etcd takes up to 5 s to detect a lost leader. Changing these settings restarts K3s, so roll them out one server at a time with the automatic-upgrade timers stopped on the other servers, and confirm etcd health and the new flags in the K3s command line before moving to the next server. While the rollout is in progress the members run different heartbeat and election values; etcd tolerates this, but finish the rollout rather than leave the cluster mixed.
+
 ---
 
 ## Secrets & SOPS
