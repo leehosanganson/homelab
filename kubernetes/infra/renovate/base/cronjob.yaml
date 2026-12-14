@@ -9,10 +9,12 @@ spec:
     spec:
       template:
         spec:
+          # The image's own user. Renovate installs tools such as the flux CLI
+          # into /opt/containerbase, which only this user can write.
           securityContext:
             runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
+            runAsUser: 12021
+            runAsGroup: 0
           containers:
             - name: renovate
               image: ghcr.io/renovatebot/renovate:44.263.1@sha256:0efa7b743c52015c08a5bd2bb98fbc16f735a4e684a45526c622eddce00be909

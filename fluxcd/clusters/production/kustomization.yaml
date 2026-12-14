@@ -1,5 +1,5 @@
 resources:
-  - flux-system/source-controller-cilium-bootstrap.yaml
+  - flux-system
   - apps.yaml
   - infra.yaml
   - cilium-node-config.yaml
