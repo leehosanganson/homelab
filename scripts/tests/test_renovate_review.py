@@ -287,6 +287,15 @@ class AgentBoundaryTests(unittest.TestCase):
         self.assertNotIn("gh pr comment", step)
         self.assertNotIn("Fallback rule", self.workflow)
 
+    def test_digest_only_updates_skip_review_and_queue(self):
+        reviewed = ("github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') "
+                    "&& github.head_ref != 'renovate/weekly-image-digests' "
+                    "&& !contains(github.event.pull_request.title, ' digest to '))")
+        concurrency = self.workflow[self.workflow.index("concurrency:"):self.workflow.index("jobs:")]
+        self.assertIn(f"group: ${{{{ ({reviewed}) && github.workflow || format(", concurrency)
+        self.assertIn("queue: max", concurrency)
+        self.assertIn(f"if: ${{{{ {reviewed} }}}}", self.workflow)
+
     def test_review_format_matches_publish_validation(self):
         publish = load("publish", "scripts/renovate-review-publish.py")
         template = (ROOT / ".github/PULL_REQUEST_TEMPLATE/dependency-reviewer.md").read_text()
