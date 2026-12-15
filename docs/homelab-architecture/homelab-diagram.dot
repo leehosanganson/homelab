@@ -120,11 +120,11 @@ digraph homelab {
         node [color="#F59E0B"]; // Amber
 
         haproxy     [label="HAProxy x3"];
-        pihole      [label="Pi-hole & Tailscale"];
+        dns         [label="Technitium & Tailscale"];
         hermes      [label="Hermes"];
         k3s         [label="k3s Nodes\nKubernetes Cluster"];
 
-        { rank=same; haproxy -> pihole -> hermes -> k3s [style=invis] }
+        { rank=same; haproxy -> dns -> hermes -> k3s [style=invis] }
     }
 
     // ==========================================
@@ -193,8 +193,8 @@ digraph homelab {
     // Network Traffic (Sky Blue)
     public -> cloudflare  [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic ", weight=5];
     cloudflare -> ingress [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
-    private -> pihole     [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
-    pihole -> haproxy     [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
+    private -> dns        [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
+    dns -> haproxy        [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
     haproxy -> ingress    [color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic "];
     ingress -> docs       [lhead=cluster_workloads, color="#38BDF8", fontcolor="#38BDF8", penwidth=2, arrowhead="vee", xlabel=" Traffic ", weight=5];
 
@@ -207,7 +207,7 @@ digraph homelab {
     // Column 1
     public -> cloudflare -> haproxy -> ingress -> docs;
     // Column 2
-    private -> azure_kv -> pihole -> platform -> ai_apps;
+    private -> azure_kv -> dns -> platform -> ai_apps;
     // Column 3
     nixos -> hermes -> obs -> media;
     // Column 4

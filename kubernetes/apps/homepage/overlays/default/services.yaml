@@ -289,14 +289,6 @@
         siteMonitor: http://syncthing.syncthing.svc.cluster.local:8384/rest/noauth/health
 
 - DNS:
-    - Pi-hole 1:
-        icon: pi-hole.png
-        href: https://pihole-1.infra.leehosanganson.dev
-        description: Private / Pi-hole DNS (primary)
-    - Pi-hole 2:
-        icon: pi-hole.png
-        href: https://pihole-2.infra.leehosanganson.dev
-        description: Private / Pi-hole DNS (secondary)
     - Technitium 1:
         icon: mdi-dns
         href: https://technitium-1.infra.leehosanganson.dev

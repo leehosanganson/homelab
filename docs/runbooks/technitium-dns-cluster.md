@@ -116,15 +116,15 @@ Deploy `technitium-2` no later than `technitium-1`: if the secondary gets the
 new URL before it has the file, it logs that the allow list was not found and
 does not apply it until its next list update (every 24 hours).
 
-The reconciler sets the forwarders to `1.1.1.1` and `9.9.9.9` over UDP, the
-same upstream servers that Pi-hole used. The cluster syncs this setting to the
-secondary. Without forwarders, Technitium resolves names itself from the root
-servers, which gave occasional `SERVFAIL` answers that Pi-hole did not give.
+The reconciler sets the forwarders to `1.1.1.1` and `9.9.9.9` over UDP. The
+cluster syncs this setting to the secondary. Without forwarders, Technitium
+resolves names itself from the root servers, which gave occasional `SERVFAIL`
+answers.
 
 It also ensures that `home.lab` and `homelab.leehosanganson.dev` are Primary
 zones and members of the auto-created catalog
 `cluster-catalog.technitium-cluster.infra.leehosanganson.dev`. The module's
-`zones` option declares the 17 `home.lab` host-to-address mappings and the apex
+`zones` option declares the 15 `home.lab` host-to-address mappings and the apex
 and wildcard A records in `homelab.leehosanganson.dev`; both latter records
 point to `192.168.1.250`.
 
@@ -224,10 +224,13 @@ per-client ordering. The time and conditions for trying a secondary resolver
 are client-dependent; listing both addresses does not guarantee immediate
 retry or failover. The UCG Fiber router hands out both addresses through DHCP.
 NixOS hosts with static `networking.nameservers` list `192.168.1.211` and
-`192.168.1.212`; the k3s nodes add `1.1.1.1` as a last resort. Pods whose DNS
-policy is `Default`, such as CoreDNS, copy the node's `resolv.conf` when they
-start, so restart them after a node's resolvers change. There are no
-subnet-based policy groups: all clients use the same DNS service policy.
+`192.168.1.212`; the k3s nodes add `1.1.1.1` as a last resort. `k3s-gpu-01`
+runs Ubuntu and is not managed by this repository; its resolvers are set in
+`/etc/netplan/50-cloud-init.yaml` on the host. Pods whose DNS policy is
+`Default`, such as CoreDNS, and host-network pods with `ClusterFirst`, such as
+the Synology CSI driver, copy the node's `resolv.conf` when they start, so
+restart them after a node's resolvers change. There are no subnet-based policy
+groups: all clients use the same DNS service policy.
 
 ## Recovery and change safety
 
@@ -238,9 +241,6 @@ not automatic failover. Verify the old primary's state and plan how it will be
 rejoined or rebuilt before promoting. Keep backups of any data that is not
 replicated by cluster configuration, and validate zone state after recovery.
 
-Do not run OpenTofu apply, provision these VMs, alter existing Pi-hole
-configuration, or change client resolver settings as part of this work. VM
-provisioning and NixOS installation follow the existing
+To provision or rebuild these VMs, follow the
 [IaC runbooks](iac-terraform-opentofu-provisioning.md) and
-[iac-nixos-configurations.md](iac-nixos-configurations.md) when separately
-authorized.
+[iac-nixos-configurations.md](iac-nixos-configurations.md).

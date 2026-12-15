@@ -116,12 +116,6 @@ in
           acl is_nas hdr(host) -i nas-1.infra.leehosanganson.dev
           use_backend synology if is_nas
 
-          acl is_pihole_1 hdr(host) -i pihole-1.infra.leehosanganson.dev
-          use_backend pihole_1 if is_pihole_1
-
-          acl is_pihole_2 hdr(host) -i pihole-2.infra.leehosanganson.dev
-          use_backend pihole_2 if is_pihole_2
-
           acl is_technitium_1 hdr(host) -i technitium-1.infra.leehosanganson.dev
           use_backend technitium_1 if is_technitium_1
 
@@ -152,14 +146,6 @@ in
       http-request set-header X-Real-IP %[src]
         
       http-response set-header Content-Security-Policy "frame-ancestors 'self'"
-
-      backend pihole_1
-          mode http
-          server pi1 192.168.1.132:80 check
-
-      backend pihole_2
-          mode http
-          server pi2 192.168.1.133:80 check
 
       backend technitium_1
           mode http
