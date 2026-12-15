@@ -11,9 +11,10 @@
     ":disableDependencyDashboard"
   ],
   "pinDigests": true,
-  "prHourlyLimit": 0,
+  "prHourlyLimit": 5,
   "prConcurrentLimit": 0,
-  
+  "rebaseWhen": "conflicted",
+  "platformAutomerge": false,
   "internalChecksFilter": "strict",
   "minimumReleaseAge": "14 days",
   "packageRules": [
@@ -59,8 +60,9 @@
       "enabled": false
     },
     {
-      "description": "Auto-approve and auto-merge digest updates on Sunday schedule (low-risk, same tag)",
+      "description": "Auto-approve and auto-merge digest updates on Sunday schedule (low-risk, same tag). One grouped PR instead of one PR per image",
       "matchUpdateTypes": ["digest"],
+      "groupName": "weekly image digests",
       "schedule": ["on Sunday"],
       "automerge": true,
       "autoApprove": true
@@ -71,6 +73,7 @@
       "matchPackageNames": ["harbor.leehosanganson.dev/leehosanganson/portfolio"],
       "matchUpdateTypes": ["digest"],
       "minimumReleaseAge": null,
+      "groupName": null,
       "schedule": ["at any time"],
       "automerge": true,
       "autoApprove": true

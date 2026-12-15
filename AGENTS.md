@@ -93,6 +93,7 @@ All branching, PR raising, and issue creation follow the standards documented in
 - The agent must execute git commands directly — do not leave manual steps for the user.
 - Always use `--draft` flag on `gh pr create` so reviewers can review before merging.
 - Never push or commit to `main` under any circumstances.
+- Never rebase, update, or push to a `renovate/*` branch with your own Git identity (this includes `gh pr update-branch` and the GitHub "Update branch" button). Renovate then treats the PR as edited by a human and stops updating and auto-merging it. To refresh a Renovate PR, tick the "rebase/retry" checkbox in its description and let the next Renovate run do the work. Push your own commit to a Renovate branch only when the update needs a manual fix, and then merge that PR by hand.
 
 ## 6. Detailed Workflows
 
