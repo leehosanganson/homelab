@@ -55,37 +55,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Anonymous downloads from github.com share a rate limit with every job on
+      # the same runner IP and returned HTTP 429 during Renovate bursts. Cache
+      # the pinned binaries, and on a cache miss download them through the API
+      # with the workflow token, which has its own per-repository limit.
+      - name: Restore CI tools
+        id: ci-tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/bin
+          key: ci-tools-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
+
       - name: Install kustomize, kubeconform and yq
+        if: ${{ steps.ci-tools.outputs.cache-hit != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/ci-tools"
-          export PATH="$HOME/.local/bin:$PATH"
+          dl="$RUNNER_TEMP/ci-tools"
+          mkdir -p "$HOME/.local/bin" "$dl"
 
-          download_release_asset() {
-            curl --fail --location --show-error \
-              --retry 5 --retry-all-errors --retry-max-time 120 \
-              --connect-timeout 20 --max-time 180 \
-              --output "$2" "$1"
+          download() {
+            local repo=$1 tag=$2 asset=$3 attempt
+            for attempt in 1 2 3 4 5; do
+              gh release download "$tag" --repo "$repo" --pattern "$asset" --dir "$dl" --clobber && return 0
+              echo "Download of $asset failed (attempt $attempt), retrying in $((attempt * 10))s"
+              sleep $((attempt * 10))
+            done
+            return 1
           }
 
-          download_release_asset \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
-            "$RUNNER_TEMP/ci-tools/kustomize.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ci-tools/kustomize.tar.gz" -C "$HOME/.local/bin" kustomize
-          chmod +x "$HOME/.local/bin/kustomize"
+          download kubernetes-sigs/kustomize "kustomize/v${KUSTOMIZE_VERSION}" "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          download yannh/kubeconform "v${KUBECONFORM_VERSION}" kubeconform-linux-amd64.tar.gz
+          download mikefarah/yq "v${YQ_VERSION}" yq_linux_amd64.tar.gz
 
-          download_release_asset \
-            "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
-            "$RUNNER_TEMP/ci-tools/kubeconform.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ci-tools/kubeconform.tar.gz" -C "$HOME/.local/bin" kubeconform
-          chmod +x "$HOME/.local/bin/kubeconform"
+          tar -xzf "$dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "$dl" kustomize
+          tar -xzf "$dl/kubeconform-linux-amd64.tar.gz" -C "$dl" kubeconform
+          tar -xzf "$dl/yq_linux_amd64.tar.gz" -C "$dl" ./yq_linux_amd64
+          install -m 0755 "$dl/kustomize" "$HOME/.local/bin/kustomize"
+          install -m 0755 "$dl/kubeconform" "$HOME/.local/bin/kubeconform"
+          install -m 0755 "$dl/yq_linux_amd64" "$HOME/.local/bin/yq"
 
-          download_release_asset \
-            "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64.tar.gz" \
-            "$RUNNER_TEMP/ci-tools/yq.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ci-tools/yq.tar.gz" -C "$RUNNER_TEMP/ci-tools" ./yq_linux_amd64
-          install -m 0755 "$RUNNER_TEMP/ci-tools/yq_linux_amd64" "$HOME/.local/bin/yq"
-
+      - name: Show CI tool versions
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
           kustomize version
           kubeconform -v
           yq --version
