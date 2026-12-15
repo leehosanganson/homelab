@@ -63,6 +63,6 @@ For CloudNativePG (CNPG) databases, review the ObjectStore, scheduled backup, se
 
 ## Validation and handoff
 
-Render the service overlay and its production aggregate locally, inspect namespace and cross-resource references, then run the schema checks in [`ci`](../.github/workflows/ci.yml) for a manifest change. Missing schemas are ignored by that workflow and CRD definitions are skipped; success is not complete schema or live coverage. For a documentation-only change, that workflow skips the manifest checks.
+Render the service overlay and its production aggregate locally, inspect namespace and cross-resource references, then run the schema checks in [`manifests`](../.github/workflows/manifests.yml) for a manifest change. Missing schemas are ignored by that workflow and CRD definitions are skipped; success is not complete schema or live coverage. Documentation-only changes do not trigger that path-filtered workflow by themselves.
 
 Use [Add a service](runbooks/add-service.md) for local commands, review evidence, approved rollout, and rollback. Link operational instructions from the [documentation index](README.md), and label configured, historical, and live-verified evidence clearly.

@@ -123,7 +123,7 @@ For Forward auth only:
 
 For native OIDC, use the vendor callback on the application and keep only the OIDC secret references and configuration in the service overlay. Do not add a Traefik ForwardAuth middleware or Authentik outpost callback.
 
-The `ci` workflow builds and schema-checks the production bundle. Review the rendered namespaces, TLS Secret reference, and, for Forward auth, the middleware attachment before merge; schema validation does not verify live routing or access.
+The `manifests` workflow builds and schema-checks the production bundle. Review the rendered namespaces, TLS Secret reference, and, for Forward auth, the middleware attachment before merge; schema validation does not verify live routing or access.
 
 Open a focused PR with one service's Authentik provider/application instructions and app-side configuration. Include the vendor guide/version, exact callback URI, intended group, secret **reference only**, ForwardAuth/callback routing design if used, pilot results, and rollback steps. Validate the affected Kustomize overlay and inspect the rendered resources before merge. **For Mini QR production, follow only the [staged cutover gate](#mini-qr-staged-cutover-gate).** For other services, use the [repository branch-testing procedure](workflows-testing-validation.md) only when approved: it temporarily makes all Flux Kustomizations track a PR branch. After merge, use normal Flux reconciliation and verify the affected resources and service behavior. Do not make live cluster mutations as a substitute for a PR.
 

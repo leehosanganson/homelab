@@ -1,6 +1,6 @@
 # Manifest validation
 
-The `manifests` job of the `ci` workflow builds Kustomize roots, renders production aggregates and runs kubeconform. Schema checks currently allow missing external schemas; passing CI is not proof that every custom resource was schema-validated. HelmRelease resources are checked as resources, not expanded into chart-generated Pods. Live rollout, routing, backup and recovery checks remain separate.
+The `manifests` workflow builds Kustomize roots, renders production aggregates and runs kubeconform. Schema checks currently allow missing external schemas; passing CI is not proof that every custom resource was schema-validated. HelmRelease resources are checked as resources, not expanded into chart-generated Pods. Live rollout, routing, backup and recovery checks remain separate.
 
 ## Direct-manifest policy check
 
