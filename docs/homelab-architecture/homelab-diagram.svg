@@ -79,18 +79,18 @@
 <text xml:space="preserve" text-anchor="middle" x="288" y="-411.4" font-family="Inter, Helvetica, sans-serif" font-size="11.00" fill="#fafafa">Azure Key Vault</text>
 </g>
 <!-- private&#45;&gt;azure_kv -->
-<!-- pihole -->
+<!-- dns -->
 <g id="node12" class="node">
-<title>pihole</title>
-<path fill="#18181b" stroke="#f59e0b" stroke-width="1.5" d="M346.88,-306.05C346.88,-306.05 247.12,-306.05 247.12,-306.05 241.12,-306.05 235.12,-300.05 235.12,-294.05 235.12,-294.05 235.12,-279.95 235.12,-279.95 235.12,-273.95 241.12,-267.95 247.12,-267.95 247.12,-267.95 346.88,-267.95 346.88,-267.95 352.88,-267.95 358.88,-273.95 358.88,-279.95 358.88,-279.95 358.88,-294.05 358.88,-294.05 358.88,-300.05 352.88,-306.05 346.88,-306.05"/>
-<text xml:space="preserve" text-anchor="middle" x="297" y="-284.8" font-family="Inter, Helvetica, sans-serif" font-size="11.00" fill="#fafafa">Pi&#45;hole &amp; Tailscale</text>
+<title>dns</title>
+<path fill="#18181b" stroke="#f59e0b" stroke-width="1.5" d="M359.88,-306.05C359.88,-306.05 242.12,-306.05 242.12,-306.05 236.12,-306.05 230.12,-300.05 230.12,-294.05 230.12,-294.05 230.12,-279.95 230.12,-279.95 230.12,-273.95 236.12,-267.95 242.12,-267.95 242.12,-267.95 359.88,-267.95 359.88,-267.95 365.88,-267.95 371.88,-273.95 371.88,-279.95 371.88,-279.95 371.88,-294.05 371.88,-294.05 371.88,-300.05 365.88,-306.05 359.88,-306.05"/>
+<text xml:space="preserve" text-anchor="middle" x="301" y="-284.8" font-family="Inter, Helvetica, sans-serif" font-size="11.00" fill="#fafafa">Technitium &amp; Tailscale</text>
 </g>
-<!-- private&#45;&gt;pihole -->
+<!-- private&#45;&gt;dns -->
 <g id="edge27" class="edge">
-<title>private&#45;&gt;pihole</title>
-<path fill="none" stroke="#38bdf8" stroke-width="2" d="M222.25,-520.71C222.25,-463 222.25,-297 222.25,-297 222.25,-297 224.16,-297 224.16,-297"/>
-<polygon fill="#38bdf8" stroke="#38bdf8" stroke-width="2" points="232.16,-297 224.16,-300.6 230.59,-297.5 224.16,-297.5 224.16,-297 224.16,-296.5 230.59,-296.5 224.16,-293.4 232.16,-297"/>
-<text xml:space="preserve" text-anchor="middle" x="206.12" y="-413.4" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
+<title>private&#45;&gt;dns</title>
+<path fill="none" stroke="#38bdf8" stroke-width="2" d="M221.71,-520.71C221.71,-463 221.71,-297 221.71,-297 221.71,-297 222.5,-297 222.5,-297"/>
+<polygon fill="#38bdf8" stroke="#38bdf8" stroke-width="2" points="227.16,-297 219.16,-300.6 225.6,-297.5 219.16,-297.5 219.16,-297 219.16,-296.5 225.6,-296.5 219.16,-293.4 227.16,-297"/>
+<text xml:space="preserve" text-anchor="middle" x="205.58" y="-413.96" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
 </g>
 <!-- nixos -->
 <g id="node3" class="node">
@@ -196,7 +196,7 @@
 <polygon fill="#38bdf8" stroke="#38bdf8" stroke-width="2" points="62.56,-190.46 66.16,-198.46 63.06,-192.02 63.06,-198.46 62.56,-198.46 62.06,-198.46 62.06,-192.02 58.96,-198.46 62.56,-190.46"/>
 <text xml:space="preserve" text-anchor="middle" x="46.44" y="-316.32" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
 </g>
-<!-- azure_kv&#45;&gt;pihole -->
+<!-- azure_kv&#45;&gt;dns -->
 <!-- platform -->
 <g id="node16" class="node">
 <title>platform</title>
@@ -207,10 +207,10 @@
 <!-- azure_kv&#45;&gt;platform -->
 <g id="edge23" class="edge">
 <title>azure_kv&#45;&gt;platform</title>
-<path fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="5,2" d="M231,-420C228.49,-420 227,-420 227,-420 227,-420 227,-196.78 227,-196.78"/>
-<polygon fill="none" stroke="#fbbf24" stroke-width="1.2" points="223.8,-188.78 230.2,-188.78 230.2,-195.18 223.8,-195.18 223.8,-188.78"/>
-<polyline fill="none" stroke="#fbbf24" stroke-width="1.2" points="227,-195.18 227,-196.78"/>
-<text xml:space="preserve" text-anchor="middle" x="207.12" y="-315.89" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#fbbf24"> Secrets </text>
+<path fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="5,2" d="M231.21,-407C227.92,-407 225.92,-407 225.92,-407 225.92,-407 225.92,-196.81 225.92,-196.81"/>
+<polygon fill="none" stroke="#fbbf24" stroke-width="1.2" points="222.72,-188.81 229.12,-188.81 229.12,-195.21 222.72,-195.21 222.72,-188.81"/>
+<polyline fill="none" stroke="#fbbf24" stroke-width="1.2" points="225.92,-195.21 225.92,-196.81"/>
+<text xml:space="preserve" text-anchor="middle" x="206.04" y="-310.05" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#fbbf24"> Secrets </text>
 </g>
 <!-- proxmox&#45;&gt;syn_nas -->
 <!-- proxmox&#45;&gt;hermes -->
@@ -250,7 +250,7 @@
 <text xml:space="preserve" text-anchor="middle" x="930" y="-39.85" font-family="Inter, Helvetica, sans-serif" font-size="11.00" fill="#fafafa">Util: Homepage, Budget</text>
 </g>
 <!-- syn_nas&#45;&gt;utility -->
-<!-- haproxy&#45;&gt;pihole -->
+<!-- haproxy&#45;&gt;dns -->
 <!-- haproxy&#45;&gt;ingress -->
 <g id="edge29" class="edge">
 <title>haproxy&#45;&gt;ingress</title>
@@ -259,15 +259,15 @@
 <text xml:space="preserve" text-anchor="middle" x="87.71" y="-238.34" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
 </g>
 <!-- haproxy&#45;&gt;ingress -->
-<!-- pihole&#45;&gt;haproxy -->
+<!-- dns&#45;&gt;haproxy -->
 <g id="edge28" class="edge">
-<title>pihole&#45;&gt;haproxy</title>
-<path fill="none" stroke="#38bdf8" stroke-width="2" d="M234.67,-277C234.67,-277 180.86,-277 180.86,-277"/>
-<polygon fill="#38bdf8" stroke="#38bdf8" stroke-width="2" points="172.86,-277 180.86,-273.4 174.42,-276.5 180.86,-276.5 180.86,-277 180.86,-277.5 174.42,-277.5 180.86,-280.6 172.86,-277"/>
-<text xml:space="preserve" text-anchor="middle" x="191.64" y="-282.5" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
+<title>dns&#45;&gt;haproxy</title>
+<path fill="none" stroke="#38bdf8" stroke-width="2" d="M229.63,-277C229.63,-277 180.82,-277 180.82,-277"/>
+<polygon fill="#38bdf8" stroke="#38bdf8" stroke-width="2" points="172.82,-277 180.82,-273.4 174.38,-276.5 180.82,-276.5 180.82,-277 180.82,-277.5 174.38,-277.5 180.82,-280.6 172.82,-277"/>
+<text xml:space="preserve" text-anchor="middle" x="189.1" y="-282.5" font-family="Inter, Helvetica, sans-serif" font-size="10.00" fill="#38bdf8"> Traffic </text>
 </g>
-<!-- pihole&#45;&gt;hermes -->
-<!-- pihole&#45;&gt;platform -->
+<!-- dns&#45;&gt;hermes -->
+<!-- dns&#45;&gt;platform -->
 <!-- hermes&#45;&gt;k3s -->
 <!-- obs -->
 <g id="node17" class="node">

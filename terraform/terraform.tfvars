@@ -54,27 +54,11 @@ nodes = {
     disk_size = 200
     datastore = "local-lvm"
   }
-  "pihole-1" = {
-    node      = "pve01"
-    vm_id     = 102
-    cores     = 2
-    memory    = 1024
-    disk_size = 20
-    datastore = "local-lvm"
-  }
   "technitium-1" = {
     node      = "pve01"
     vm_id     = 211
     cores     = 2
     memory    = 1536
-    disk_size = 20
-    datastore = "local-lvm"
-  }
-  "pihole-2" = {
-    node      = "pve04"
-    vm_id     = 103
-    cores     = 2
-    memory    = 1024
     disk_size = 20
     datastore = "local-lvm"
   }
