@@ -4,7 +4,7 @@ Start with local validation before merging to `main`. In-cluster tests need a ve
 
 ## Pull request CI
 
-The [`ci`](../../.github/workflows/ci.yml) workflow runs on every pull request and ends in one `ci` check, which is the check to require before merge. It runs only the jobs that the changed files need: `manifests` (policy, Kustomize builds, rendering, kubeconform), `scripts` (ruff errors-only lint and every Python and shell test under `scripts/` and `nixos/scripts/`), `terraform` (`tofu fmt`, `init -backend=false`, `validate`) and `workflow lint` (actionlint). Pushes to `main` and manual runs run every job. To reproduce the `scripts` job locally, install PyYAML and kustomize, then run `python3 -m unittest discover -s scripts/tests`, `python3 -m unittest discover -s scripts -p 'test_*.py'` and `python3 -m unittest discover -s nixos/scripts -p 'test_*.py'`.
+The [`ci`](../../.github/workflows/ci.yml) workflow runs on every pull request and ends in one `ci` check, which is the check to require before merge. It runs only the jobs that the changed files need: `manifests` (policy, Kustomize builds, rendering, kubeconform), `scripts` (ruff errors-only lint and every Python and shell test under `scripts/` and `nixos/scripts/`; the NixOS flake test skips itself without nix), `terraform` (`tofu fmt`, `init -backend=false`, `validate`) and `workflow lint` (actionlint). Pushes to `main` and manual runs run every job. To reproduce the `scripts` job locally, install PyYAML and kustomize, then run `python3 -m unittest discover -s scripts/tests`, `python3 -m unittest discover -s scripts -p 'test_*.py'` and `python3 -m unittest discover -s nixos/scripts -p 'test_*.py'`.
 
 ## Qwen4 performance trials
 

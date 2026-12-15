@@ -1,5 +1,6 @@
 import json
 import shlex
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -9,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMENT = "homelab: preserve Cilium host identity before kube-router"
 
 
+# Evaluating the NixOS flake needs nix and iptables-translate, which CI runners do not have.
+@unittest.skipUnless(shutil.which("nix") and shutil.which("iptables-translate"), "needs nix and iptables-translate")
 class CiliumHostMarkTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

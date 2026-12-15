@@ -18,7 +18,7 @@ runs:
           echo "KUBECONFORM_VERSION=0.7.0"
           echo "YQ_VERSION=4.54.1"
         } >> "$GITHUB_ENV"
-        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        echo "$HOME/.ci-tools/bin" >> "$GITHUB_PATH"
 
     # Anonymous downloads from github.com share a rate limit with every job on
     # the same runner IP and returned HTTP 429 during Renovate bursts. Cache
@@ -28,7 +28,7 @@ runs:
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.local/bin
+        path: ~/.ci-tools/bin
         key: ci-tools-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
 
     - name: Download CI tools
@@ -39,7 +39,7 @@ runs:
       run: |
         set -euo pipefail
         dl="$RUNNER_TEMP/ci-tools"
-        mkdir -p "$HOME/.local/bin" "$dl"
+        mkdir -p "$HOME/.ci-tools/bin" "$dl"
 
         download() {
           local repo=$1 tag=$2 asset=$3 attempt
@@ -58,9 +58,9 @@ runs:
         tar -xzf "$dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "$dl" kustomize
         tar -xzf "$dl/kubeconform-linux-amd64.tar.gz" -C "$dl" kubeconform
         tar -xzf "$dl/yq_linux_amd64.tar.gz" -C "$dl" ./yq_linux_amd64
-        install -m 0755 "$dl/kustomize" "$HOME/.local/bin/kustomize"
-        install -m 0755 "$dl/kubeconform" "$HOME/.local/bin/kubeconform"
-        install -m 0755 "$dl/yq_linux_amd64" "$HOME/.local/bin/yq"
+        install -m 0755 "$dl/kustomize" "$HOME/.ci-tools/bin/kustomize"
+        install -m 0755 "$dl/kubeconform" "$HOME/.ci-tools/bin/kubeconform"
+        install -m 0755 "$dl/yq_linux_amd64" "$HOME/.ci-tools/bin/yq"
 
     - name: Show CI tool versions
       shell: bash

@@ -56,9 +56,9 @@ jobs:
             exit 0
           fi
 
-          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed"
           count=$(wc -l < "$RUNNER_TEMP/changed")
-          echo "$count changed files"
+          echo "$count changed paths (renames list both names)"
           # The API lists at most 3000 files for one pull request.
           if [ "$count" -ge 3000 ]; then
             run_all "file list may be incomplete"
@@ -78,8 +78,9 @@ jobs:
             fi
           }
           pick manifests '^(kubernetes/|fluxcd/clusters/|scripts/validate-manifest-policy\.py$)'
-          # Several script tests read manifests and the opencode agent config.
-          pick scripts '^(scripts/|nixos/scripts/|kubernetes/|\.github/opencode/)'
+          # Several script tests read manifests, the opencode agent config and the
+          # Renovate review workflow and PR template.
+          pick scripts '^(scripts/|nixos/scripts/|kubernetes/|\.github/(opencode/|workflows/renovate-review\.yml$|PULL_REQUEST_TEMPLATE/))'
           pick terraform '^terraform/'
           pick workflows '^\.github/(workflows|actions)/'
 
