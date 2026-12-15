@@ -38,6 +38,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR replaces its older run. Runs on main use the commit SHA,
+# so they never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # Pin versions for reproducible CI. Bump these periodically.
   KUSTOMIZE_VERSION: "5.8.1"
@@ -51,28 +57,55 @@ jobs:
   validate:
     name: validate kubernetes manifests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install kustomize and kubeconform
+      # Anonymous downloads from github.com share a rate limit with every job on
+      # the same runner IP and returned HTTP 429 during Renovate bursts. Cache
+      # the pinned binaries, and on a cache miss download them through the API
+      # with the workflow token, which has its own per-repository limit.
+      - name: Restore CI tools
+        id: ci-tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/bin
+          key: ci-tools-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
+
+      - name: Install kustomize, kubeconform and yq
+        if: ${{ steps.ci-tools.outputs.cache-hit != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p "$HOME/.local/bin"
+          set -euo pipefail
+          dl="$RUNNER_TEMP/ci-tools"
+          mkdir -p "$HOME/.local/bin" "$dl"
+
+          download() {
+            local repo=$1 tag=$2 asset=$3 attempt
+            for attempt in 1 2 3 4 5; do
+              gh release download "$tag" --repo "$repo" --pattern "$asset" --dir "$dl" --clobber && return 0
+              echo "Download of $asset failed (attempt $attempt), retrying in $((attempt * 10))s"
+              sleep $((attempt * 10))
+            done
+            return 1
+          }
+
+          download kubernetes-sigs/kustomize "kustomize/v${KUSTOMIZE_VERSION}" "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          download yannh/kubeconform "v${KUBECONFORM_VERSION}" kubeconform-linux-amd64.tar.gz
+          download mikefarah/yq "v${YQ_VERSION}" yq_linux_amd64.tar.gz
+
+          tar -xzf "$dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "$dl" kustomize
+          tar -xzf "$dl/kubeconform-linux-amd64.tar.gz" -C "$dl" kubeconform
+          tar -xzf "$dl/yq_linux_amd64.tar.gz" -C "$dl" ./yq_linux_amd64
+          install -m 0755 "$dl/kustomize" "$HOME/.local/bin/kustomize"
+          install -m 0755 "$dl/kubeconform" "$HOME/.local/bin/kubeconform"
+          install -m 0755 "$dl/yq_linux_amd64" "$HOME/.local/bin/yq"
+
+      - name: Show CI tool versions
+        run: |
           export PATH="$HOME/.local/bin:$PATH"
-
-          curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | \
-            tar -xz -C "$HOME/.local/bin" kustomize
-          chmod +x "$HOME/.local/bin/kustomize"
-
-          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | \
-            tar -xz -C "$HOME/.local/bin" kubeconform
-          chmod +x "$HOME/.local/bin/kubeconform"
-
-          curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64.tar.gz" | \
-            tar -xz -C "$HOME/.local/bin" ./yq_linux_amd64
-          mv "$HOME/.local/bin/yq_linux_amd64" "$HOME/.local/bin/yq"
-          chmod +x "$HOME/.local/bin/yq"
-
           kustomize version
           kubeconform -v
           yq --version
