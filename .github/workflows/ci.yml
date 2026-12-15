@@ -1,0 +1,271 @@
+name: ci
+
+# One workflow and one final `ci` check for every pull request. A small
+# `changes` job picks which checks a pull request needs, so a docs-only change
+# finishes in seconds and a manifest change does not wait for unrelated tests.
+# Pushes to main and manual runs always run every check.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# A new push to a PR replaces its older run. Runs on main use the commit SHA,
+# so they never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: select checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      manifests: ${{ steps.select.outputs.manifests }}
+      scripts: ${{ steps.select.outputs.scripts }}
+      terraform: ${{ steps.select.outputs.terraform }}
+      workflows: ${{ steps.select.outputs.workflows }}
+    steps:
+      - name: Select checks from changed files
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          run_all() {
+            for check in manifests scripts terraform workflows; do
+              echo "$check=true" >> "$GITHUB_OUTPUT"
+            done
+            echo "Running every check: $1"
+          }
+
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            run_all "$GITHUB_EVENT_NAME event"
+            exit 0
+          fi
+
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
+          count=$(wc -l < "$RUNNER_TEMP/changed")
+          echo "$count changed files"
+          # The API lists at most 3000 files for one pull request.
+          if [ "$count" -ge 3000 ]; then
+            run_all "file list may be incomplete"
+            exit 0
+          fi
+
+          # The workflow and its tool installer affect every check.
+          shared='^\.github/(workflows/ci\.yml|actions/ci-tools/)'
+          pick() {
+            local check=$1 pattern=$2
+            if grep -qE "$pattern|$shared" "$RUNNER_TEMP/changed"; then
+              echo "$check=true" >> "$GITHUB_OUTPUT"
+              echo "$check: run"
+            else
+              echo "$check=false" >> "$GITHUB_OUTPUT"
+              echo "$check: skip"
+            fi
+          }
+          pick manifests '^(kubernetes/|fluxcd/clusters/|scripts/validate-manifest-policy\.py$)'
+          # Several script tests read manifests and the opencode agent config.
+          pick scripts '^(scripts/|nixos/scripts/|kubernetes/|\.github/opencode/)'
+          pick terraform '^terraform/'
+          pick workflows '^\.github/(workflows|actions)/'
+
+  manifests:
+    name: kubernetes manifests
+    needs: changes
+    if: ${{ needs.changes.outputs.manifests == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # CRDs that are not yet in the upstream CRDs-catalog are skipped rather than failing.
+      KUBECONFORM_SKIP: "CustomResourceDefinition"
+      KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install CI tools
+        uses: ./.github/actions/ci-tools
+        with:
+          token: ${{ github.token }}
+
+      - name: Check out trusted policy baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'main' }}
+          path: policy-baseline
+
+      - name: Reject new direct-manifest policy violations
+        run: |
+          python3 -m pip install 'PyYAML==6.0.3'
+          python3 scripts/validate-manifest-policy.py --baseline policy-baseline
+
+      - name: Lint kustomization files
+        run: |
+          set -e
+          find kubernetes fluxcd/clusters -name 'kustomization.yaml' | while read -r f; do
+            dir=$(dirname "$f")
+            echo "Linting $dir ..."
+            kustomize build --load-restrictor LoadRestrictionsRootOnly "$dir" > /dev/null || exit 1
+          done
+
+      - name: Render production overlays
+        run: |
+          set -e
+          mkdir -p /tmp/bundle
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/overlays/production -o /tmp/bundle/apps-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
+          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | (.policyEnforcementMode == "default" and .cni.customConf == false and .cni.exclusive == true and .kubeProxyReplacement == false and .ipam.operator.clusterPoolIPv4PodCIDRList[0] == "10.44.0.0/16" and (.ipam.operator.clusterPoolIPv4PodCIDRList | length) == 1)' /tmp/bundle/infra-prod.yaml
+
+      - name: Validate rendered manifests with kubeconform
+        run: |
+          set -e
+          # Validate core Kubernetes resources against the default schema, and custom
+          # CRDs against the Datree CRDs-catalog. Only CustomResourceDefinition
+          # definitions themselves are skipped, because there is no external schema
+          # for the CRD kind. All CR instances (HelmRelease, ExternalSecret, Cluster,
+          # ObjectStore, ClusterIssuer, ClusterSecretStore, GitRepository,
+          # HelmRepository, VolumeSnapshotClass, Middleware, Schedule, Backup, etc.)
+          # are validated against schemas from datreeio/CRDs-catalog.
+          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml /tmp/bundle/cilium-acceptance.yaml; do
+            echo "Validating $f ..."
+            kubeconform -strict -summary \
+              -schema-location default \
+              -schema-location "$KUBECONFORM_SCHEMA_LOCATION" \
+              -ignore-missing-schemas \
+              -skip "$KUBECONFORM_SKIP" \
+              "$f" || exit 1
+          done
+
+  scripts:
+    name: scripts and tests
+    needs: changes
+    if: ${{ needs.changes.outputs.scripts == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The local model tests render manifests with kustomize.
+      - name: Install CI tools
+        uses: ./.github/actions/ci-tools
+        with:
+          token: ${{ github.token }}
+
+      - name: Install Python tools
+        run: python3 -m pip install 'PyYAML==6.0.3' 'ruff==0.17.4'
+
+      # Only syntax errors and pyflakes rules (undefined names, unused imports),
+      # which catch real bugs without style churn.
+      - name: Lint Python for errors
+        run: ruff check --select E9,F scripts nixos/scripts
+
+      - name: Test scripts/tests
+        run: python3 -m unittest discover -s scripts/tests
+
+      - name: Test scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Test NixOS scripts
+        run: python3 -m unittest discover -s nixos/scripts -p 'test_*.py'
+
+      - name: Test on-demand Cilium acceptance runner
+        run: bash scripts/tests/test_k3s_cilium_acceptance.sh
+
+  terraform:
+    name: terraform
+    needs: changes
+    if: ${{ needs.changes.outputs.terraform == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.tofu-plugin-cache
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+          github_token: ${{ github.token }}
+
+      - name: Restore provider cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+          key: tofu-providers-${{ runner.os }}-${{ hashFiles('terraform/.terraform.lock.hcl') }}
+
+      - name: Check formatting
+        run: tofu fmt -check -recursive
+
+      # No backend: this checks the configuration, not live state.
+      - name: Validate configuration
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          tofu init -backend=false -input=false
+          tofu validate
+
+  actionlint:
+    name: workflow lint
+    needs: changes
+    if: ${{ needs.changes.outputs.workflows == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "v${ACTIONLINT_VERSION}" --repo rhysd/actionlint \
+            --pattern "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -C "$RUNNER_TEMP" actionlint
+
+      - name: Lint workflows
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  # The only check branch protection needs to require. Skipped checks count as
+  # passed; a failed or cancelled check fails the gate.
+  ci:
+    name: ci
+    needs: [changes, manifests, scripts, terraform, actionlint]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "Results: $RESULTS"
+          if [ "$FAILED" = "true" ]; then
+            echo "::error::At least one check failed or was cancelled."
+            exit 1
+          fi

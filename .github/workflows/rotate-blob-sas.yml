@@ -40,8 +40,10 @@ jobs:
       - name: Rotate SAS tokens
         env:
           CONTAINERS: ${{ inputs.containers }}
-        # CONTAINERS is split on spaces on purpose.
-        run: scripts/rotate-blob-sas.sh $CONTAINERS
+        run: |
+          # CONTAINERS is split on spaces on purpose.
+          # shellcheck disable=SC2086
+          scripts/rotate-blob-sas.sh $CONTAINERS
 
   report-failure:
     needs: rotate

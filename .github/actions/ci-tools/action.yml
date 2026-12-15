@@ -1,0 +1,70 @@
+name: Install pinned CI tools
+description: Restore kustomize, kubeconform and yq from the Actions cache, or download them with the workflow token, and add them to PATH.
+
+inputs:
+  token:
+    description: Token for authenticated GitHub release downloads.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Versions are pinned here so every job uses the same tools. Bump them together.
+    - name: Set tool versions
+      shell: bash
+      run: |
+        {
+          echo "KUSTOMIZE_VERSION=5.8.1"
+          echo "KUBECONFORM_VERSION=0.7.0"
+          echo "YQ_VERSION=4.54.1"
+        } >> "$GITHUB_ENV"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    # Anonymous downloads from github.com share a rate limit with every job on
+    # the same runner IP and returned HTTP 429 during Renovate bursts. Cache
+    # the pinned binaries, and on a cache miss download them through the API
+    # with the workflow token, which has its own per-repository limit.
+    - name: Restore CI tools
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.local/bin
+        key: ci-tools-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
+
+    - name: Download CI tools
+      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        dl="$RUNNER_TEMP/ci-tools"
+        mkdir -p "$HOME/.local/bin" "$dl"
+
+        download() {
+          local repo=$1 tag=$2 asset=$3 attempt
+          for attempt in 1 2 3 4 5; do
+            gh release download "$tag" --repo "$repo" --pattern "$asset" --dir "$dl" --clobber && return 0
+            echo "Download of $asset failed (attempt $attempt), retrying in $((attempt * 10))s"
+            sleep $((attempt * 10))
+          done
+          return 1
+        }
+
+        download kubernetes-sigs/kustomize "kustomize/v${KUSTOMIZE_VERSION}" "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+        download yannh/kubeconform "v${KUBECONFORM_VERSION}" kubeconform-linux-amd64.tar.gz
+        download mikefarah/yq "v${YQ_VERSION}" yq_linux_amd64.tar.gz
+
+        tar -xzf "$dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "$dl" kustomize
+        tar -xzf "$dl/kubeconform-linux-amd64.tar.gz" -C "$dl" kubeconform
+        tar -xzf "$dl/yq_linux_amd64.tar.gz" -C "$dl" ./yq_linux_amd64
+        install -m 0755 "$dl/kustomize" "$HOME/.local/bin/kustomize"
+        install -m 0755 "$dl/kubeconform" "$HOME/.local/bin/kubeconform"
+        install -m 0755 "$dl/yq_linux_amd64" "$HOME/.local/bin/yq"
+
+    - name: Show CI tool versions
+      shell: bash
+      run: |
+        kustomize version
+        kubeconform -v
+        yq --version

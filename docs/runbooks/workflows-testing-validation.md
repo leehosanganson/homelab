@@ -2,6 +2,10 @@
 
 Start with local validation before merging to `main`. In-cluster tests need a verified isolated target or explicit approval for the whole-production exception below.
 
+## Pull request CI
+
+The [`ci`](../../.github/workflows/ci.yml) workflow runs on every pull request and ends in one `ci` check, which is the check to require before merge. It runs only the jobs that the changed files need: `manifests` (policy, Kustomize builds, rendering, kubeconform), `scripts` (ruff errors-only lint and every Python and shell test under `scripts/` and `nixos/scripts/`), `terraform` (`tofu fmt`, `init -backend=false`, `validate`) and `workflow lint` (actionlint). Pushes to `main` and manual runs run every job. To reproduce the `scripts` job locally, install PyYAML and kustomize, then run `python3 -m unittest discover -s scripts/tests`, `python3 -m unittest discover -s scripts -p 'test_*.py'` and `python3 -m unittest discover -s nixos/scripts -p 'test_*.py'`.
+
 ## Qwen4 performance trials
 
 Use the [same-context Qwen4 trial procedure](qwen4-performance-trials.md) for CPU preflight, batch-size comparisons, and opt-in MTP preparation. Trial overlays retain production identities and do not establish isolation. VM maintenance and live trial activation require the stated approval gates.
@@ -19,7 +23,7 @@ Use this procedure when a pull request (PR) needs validation before merge. The n
 ### 1. Validate locally first
 
 1. From the repository root on a trusted workstation, record the exact candidate commit SHA and base commit SHA. Use clean local checkouts of those commits for reproducible results; do not describe uncommitted work as validation of a PR commit. Review the complete commit diff, including Flux roots, overlay references, auth routes, data resources, and deletions, not only the service directory.
-2. Run the local build and schema checks defined in [flux-validate](../../.github/workflows/flux-validate.yml), using its pinned tool versions and options. It builds each Kustomize directory, renders the production groups and Cilium test overlay, and checks schemas. A schema pass with missing schemas ignored is not proof that all custom resources were validated. These checks do not authorize applying the output.
+2. Run the local build and schema checks defined in the `manifests` job of [`ci`](../../.github/workflows/ci.yml), using the tool versions pinned in [ci-tools](../../.github/actions/ci-tools/action.yml) and the same options. It builds each Kustomize directory, renders the production groups and Cilium test overlay, and checks schemas. A schema pass with missing schemas ignored is not proof that all custom resources were validated. These checks do not authorize applying the output.
 3. Render each affected group at both exact commits and inspect the rendered diff for namespaces, resource identities, routing, authentication, secret references, and removed resources. For a whole-source change, render **every** consumer path at both revisions, including the production root and `apps-staging`; do not limit the diff to the changed overlay. Repeat this for the exact rollback destination before considering a live test. Also review Helm values and generated resources that a Kustomize render does not expand. Stop on an unexpected deletion, render failure, missing dependency, or unknown auth/data effect.
 4. Save commit IDs, tool versions, commands, results, rendered-diff findings, and remaining live-only checks with the PR. Do not store secret values in the evidence. Local builds do not prove routing, access denial, database migration safety, or cluster health.
 
