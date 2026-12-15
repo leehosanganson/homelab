@@ -38,6 +38,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR replaces its older run. Runs on main use the commit SHA,
+# so they never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # Pin versions for reproducible CI. Bump these periodically.
   KUSTOMIZE_VERSION: "5.8.1"
@@ -51,6 +57,7 @@ jobs:
   validate:
     name: validate kubernetes manifests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
