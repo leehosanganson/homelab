@@ -5,7 +5,7 @@ Use this runbook to add one service to an existing production aggregate. The out
 ## Prerequisites and stop conditions
 
 - Read [AGENTS.md](../../AGENTS.md), the [manifest standard](../service-manifest-standard.md), and the nearest service examples. Identify the service owner, category (`apps`, `infra`, or `monitoring`), namespace owner, image or chart version, dependencies, and intended clients.
-- Have Git and Kustomize available for local checks. For schema checks, use the pinned tools and schema settings in [flux-validate](../../.github/workflows/flux-validate.yml). Its CI (continuous integration) checks do not prove live behavior.
+- Have Git and Kustomize available for local checks. For schema checks, use the tool versions pinned in [ci-tools](../../.github/actions/ci-tools/action.yml) and the schema settings in the [`manifests`](../../.github/workflows/manifests.yml) workflow. Its CI (continuous integration) checks do not prove live behavior.
 - Record configuration and external secret references, route and authentication design, persistent data and backup decisions, success criteria, rollout window, and a rollback target. Never include credential values in review evidence.
 - Obtain separate approval before any merge that triggers deployment or any live test. This written procedure does not grant it. For live checks, confirm the Kubernetes context, namespace, aggregate, expected revision, and authorized access first.
 
@@ -51,7 +51,7 @@ Expect both builds to exit successfully and `git diff --check` to report no whit
 
 Inspect both rendered files for resource identities, namespaces, selectors, Service ports, configuration references, volume references, routes, certificates, backup selection, and unintended changes to other services. For ForwardAuth, verify the callback remains in `authentik`, app resources remain in their own namespace, and the callback has no auth middleware. For Helm, the output includes a HelmRelease, not the installed chart workloads; review chart values and any separate chart validation required by the service.
 
-Run the local schema-validation command from the `Validate rendered manifests with kubeconform` step in [flux-validate](../../.github/workflows/flux-validate.yml) against these rendered files with that workflow's pinned versions and schema settings. Also run any relevant repository tests. Record exact commands, tool versions, exits, missing schemas, and skipped checks. Do not call an unavailable schema check a pass. Fix local failures before requesting deployment review.
+Run the local schema-validation command from the `Validate rendered manifests with kubeconform` step in [`manifests`](../../.github/workflows/manifests.yml) against these rendered files with the same pinned versions and schema settings. Also run any relevant repository tests. Record exact commands, tool versions, exits, missing schemas, and skipped checks. Do not call an unavailable schema check a pass. Fix local failures before requesting deployment review.
 
 ## 4. Prepare review and rollout approval
 

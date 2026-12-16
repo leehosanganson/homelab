@@ -1,0 +1,106 @@
+name: manifests
+
+# Policy, Kustomize builds, rendering and kubeconform for Kubernetes and Flux manifests.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "kubernetes/**"
+      - "fluxcd/clusters/**"
+      - "scripts/validate-manifest-policy.py"
+      - ".github/ci-requirements.txt"
+      - ".github/workflows/manifests.yml"
+      - ".github/actions/ci-tools/**"
+  push:
+    branches:
+      - main
+    paths:
+      - "kubernetes/**"
+      - "fluxcd/clusters/**"
+      - "scripts/validate-manifest-policy.py"
+      - ".github/ci-requirements.txt"
+      - ".github/workflows/manifests.yml"
+      - ".github/actions/ci-tools/**"
+
+permissions:
+  contents: read
+
+# A new push to a PR replaces its older run. Runs on main use the commit SHA,
+# so they never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  manifests:
+    name: kubernetes manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # CRDs that are not yet in the upstream CRDs-catalog are skipped rather than failing.
+      KUBECONFORM_SKIP: "CustomResourceDefinition"
+      # Pinned to a catalog commit so upstream schema changes cannot fail unrelated PRs.
+      KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/c8d113b36f975e6aa942b34a80a2074d242dea08/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install CI tools
+        uses: ./.github/actions/ci-tools
+        with:
+          token: ${{ github.token }}
+
+      - name: Check out trusted policy baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'main' }}
+          path: policy-baseline
+
+      - name: Reject new direct-manifest policy violations
+        run: |
+          python3 -m pip install --require-hashes -r .github/ci-requirements.txt
+          python3 scripts/validate-manifest-policy.py --baseline policy-baseline
+
+      - name: Lint kustomization files
+        run: |
+          set -e
+          find kubernetes fluxcd/clusters -name 'kustomization.yaml' | while read -r f; do
+            dir=$(dirname "$f")
+            echo "Linting $dir ..."
+            kustomize build --load-restrictor LoadRestrictionsRootOnly "$dir" > /dev/null || exit 1
+          done
+
+      - name: Render production overlays
+        run: |
+          set -e
+          mkdir -p /tmp/bundle
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/overlays/production -o /tmp/bundle/apps-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/infra/overlays/production -o /tmp/bundle/infra-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/monitoring/overlays/production -o /tmp/bundle/mon-prod.yaml
+          kustomize build --load-restrictor LoadRestrictionsRootOnly kubernetes/apps/tests/cilium-acceptance/overlays/test -o /tmp/bundle/cilium-acceptance.yaml
+          yq -e 'select(.kind == "ConfigMap" and .metadata.name == "cilium-values") | .data["values.yaml"] | from_yaml | (.policyEnforcementMode == "default" and .cni.customConf == false and .cni.exclusive == true and .kubeProxyReplacement == false and .ipam.operator.clusterPoolIPv4PodCIDRList[0] == "10.44.0.0/16" and (.ipam.operator.clusterPoolIPv4PodCIDRList | length) == 1)' /tmp/bundle/infra-prod.yaml
+
+      - name: Validate rendered manifests with kubeconform
+        run: |
+          set -e
+          # Validate core Kubernetes resources against the default schema, and custom
+          # CRDs against the Datree CRDs-catalog. Only CustomResourceDefinition
+          # definitions themselves are skipped, because there is no external schema
+          # for the CRD kind. All CR instances (HelmRelease, ExternalSecret, Cluster,
+          # ObjectStore, ClusterIssuer, ClusterSecretStore, GitRepository,
+          # HelmRepository, VolumeSnapshotClass, Middleware, Schedule, Backup, etc.)
+          # are validated against schemas from datreeio/CRDs-catalog.
+          for f in /tmp/bundle/apps-prod.yaml /tmp/bundle/infra-prod.yaml /tmp/bundle/mon-prod.yaml /tmp/bundle/cilium-acceptance.yaml; do
+            echo "Validating $f ..."
+            kubeconform -strict -summary \
+              -schema-location default \
+              -schema-location "$KUBECONFORM_SCHEMA_LOCATION" \
+              -ignore-missing-schemas \
+              -skip "$KUBECONFORM_SKIP" \
+              "$f" || exit 1
+          done
