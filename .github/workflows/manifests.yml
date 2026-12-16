@@ -10,6 +10,7 @@ on:
       - "kubernetes/**"
       - "fluxcd/clusters/**"
       - "scripts/validate-manifest-policy.py"
+      - ".github/ci-requirements.txt"
       - ".github/workflows/manifests.yml"
       - ".github/actions/ci-tools/**"
   push:
@@ -19,6 +20,7 @@ on:
       - "kubernetes/**"
       - "fluxcd/clusters/**"
       - "scripts/validate-manifest-policy.py"
+      - ".github/ci-requirements.txt"
       - ".github/workflows/manifests.yml"
       - ".github/actions/ci-tools/**"
 
@@ -39,10 +41,13 @@ jobs:
     env:
       # CRDs that are not yet in the upstream CRDs-catalog are skipped rather than failing.
       KUBECONFORM_SKIP: "CustomResourceDefinition"
-      KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+      # Pinned to a catalog commit so upstream schema changes cannot fail unrelated PRs.
+      KUBECONFORM_SCHEMA_LOCATION: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/c8d113b36f975e6aa942b34a80a2074d242dea08/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install CI tools
         uses: ./.github/actions/ci-tools
@@ -52,12 +57,13 @@ jobs:
       - name: Check out trusted policy baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'main' }}
           path: policy-baseline
 
       - name: Reject new direct-manifest policy violations
         run: |
-          python3 -m pip install 'PyYAML==6.0.3'
+          python3 -m pip install --require-hashes -r .github/ci-requirements.txt
           python3 scripts/validate-manifest-policy.py --baseline policy-baseline
 
       - name: Lint kustomization files

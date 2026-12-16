@@ -34,9 +34,13 @@ jobs:
     timeout-minutes: 5
     env:
       ACTIONLINT_VERSION: "1.7.12"
+      # From the release checksums file. Bump with the version.
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install actionlint
         env:
@@ -45,6 +49,7 @@ jobs:
           set -euo pipefail
           gh release download "v${ACTIONLINT_VERSION}" --repo rhysd/actionlint \
             --pattern "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" --dir "$RUNNER_TEMP"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -C "$RUNNER_TEMP" actionlint
 
       - name: Lint workflows

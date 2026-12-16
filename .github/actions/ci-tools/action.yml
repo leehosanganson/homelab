@@ -9,14 +9,19 @@ inputs:
 runs:
   using: composite
   steps:
-    # Versions are pinned here so every job uses the same tools. Bump them together.
+    # Versions and SHA-256 checksums are pinned here so every job uses the same
+    # verified tools. Take checksums from each release's checksum file, and bump
+    # the version and checksum together.
     - name: Set tool versions
       shell: bash
       run: |
         {
           echo "KUSTOMIZE_VERSION=5.8.1"
+          echo "KUSTOMIZE_SHA256=029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d"
           echo "KUBECONFORM_VERSION=0.7.0"
+          echo "KUBECONFORM_SHA256=c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3"
           echo "YQ_VERSION=4.54.1"
+          echo "YQ_SHA256=e68a456f90c577af3fe4960184b3a3cf5c461e0348407c10f107da3a5fec8972"
         } >> "$GITHUB_ENV"
         echo "$HOME/.ci-tools/bin" >> "$GITHUB_PATH"
 
@@ -29,7 +34,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.ci-tools/bin
-        key: ci-tools-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
+        key: ci-tools-verified-${{ runner.os }}-kustomize-${{ env.KUSTOMIZE_VERSION }}-kubeconform-${{ env.KUBECONFORM_VERSION }}-yq-${{ env.YQ_VERSION }}
 
     - name: Download CI tools
       if: ${{ steps.cache.outputs.cache-hit != 'true' }}
@@ -54,6 +59,12 @@ runs:
         download kubernetes-sigs/kustomize "kustomize/v${KUSTOMIZE_VERSION}" "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
         download yannh/kubeconform "v${KUBECONFORM_VERSION}" kubeconform-linux-amd64.tar.gz
         download mikefarah/yq "v${YQ_VERSION}" yq_linux_amd64.tar.gz
+
+        sha256sum --check --strict <<EOF
+        ${KUSTOMIZE_SHA256}  $dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz
+        ${KUBECONFORM_SHA256}  $dl/kubeconform-linux-amd64.tar.gz
+        ${YQ_SHA256}  $dl/yq_linux_amd64.tar.gz
+        EOF
 
         tar -xzf "$dl/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "$dl" kustomize
         tar -xzf "$dl/kubeconform-linux-amd64.tar.gz" -C "$dl" kubeconform

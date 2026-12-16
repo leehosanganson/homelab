@@ -1,8 +1,9 @@
 name: scripts
 
 # Errors-only Python lint and every Python and shell test under scripts/ and nixos/scripts/.
-# Several tests read manifests, the opencode agent config, the Renovate review
-# workflow and PR templates, so changes there run the tests too.
+# Some tests read the llama.cpp, litellm and Cilium acceptance manifests, the
+# opencode agent config, the Renovate review workflow and PR templates, so
+# changes there run the tests too.
 on:
   workflow_dispatch:
   pull_request:
@@ -11,11 +12,14 @@ on:
     paths:
       - "scripts/**"
       - "nixos/scripts/**"
-      - "kubernetes/**"
+      - "kubernetes/apps/llama.cpp/**"
+      - "kubernetes/apps/litellm/**"
+      - "kubernetes/apps/tests/cilium-acceptance/**"
       - ".github/opencode/**"
       - ".github/workflows/renovate-review.yml"
       - ".github/PULL_REQUEST_TEMPLATE/**"
       - ".github/workflows/scripts.yml"
+      - ".github/ci-requirements.txt"
       - ".github/actions/ci-tools/**"
   push:
     branches:
@@ -23,11 +27,14 @@ on:
     paths:
       - "scripts/**"
       - "nixos/scripts/**"
-      - "kubernetes/**"
+      - "kubernetes/apps/llama.cpp/**"
+      - "kubernetes/apps/litellm/**"
+      - "kubernetes/apps/tests/cilium-acceptance/**"
       - ".github/opencode/**"
       - ".github/workflows/renovate-review.yml"
       - ".github/PULL_REQUEST_TEMPLATE/**"
       - ".github/workflows/scripts.yml"
+      - ".github/ci-requirements.txt"
       - ".github/actions/ci-tools/**"
 
 permissions:
@@ -47,6 +54,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # The local model tests render manifests with kustomize.
       - name: Install CI tools
@@ -55,7 +64,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: Install Python tools
-        run: python3 -m pip install 'PyYAML==6.0.3' 'ruff==0.17.4'
+        run: python3 -m pip install --require-hashes -r .github/ci-requirements.txt
 
       # Only syntax errors and pyflakes rules (undefined names, unused imports),
       # which catch real bugs without style churn.
