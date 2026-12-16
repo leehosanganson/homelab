@@ -1,5 +1,5 @@
 resources:
-  - https://github.com/dotdc/grafana-dashboards-kubernetes//?ref=master
+  - https://github.com/dotdc/grafana-dashboards-kubernetes//?ref=v3.3.0
 
 configMapGenerator:
   - name: litellm-proxy-overview

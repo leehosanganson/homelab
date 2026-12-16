@@ -1,6 +1,10 @@
 resources:
-  - github.com/kubernetes-csi/external-snapshotter/client/config/crd?ref=v7.0.2
-  - github.com/kubernetes-csi/external-snapshotter/deploy/kubernetes/snapshot-controller?ref=v7.0.2
+  # Unchanged copies of kubernetes-csi/external-snapshotter v7.0.2
+  # (client/config/crd and deploy/kubernetes/snapshot-controller), kept in the
+  # repo so builds need no network. To upgrade, replace both folders from the
+  # new tag.
+  - external-snapshotter/crd
+  - external-snapshotter/snapshot-controller
   - namespace.yml
   - controller.yml
   - csi-driver.yml

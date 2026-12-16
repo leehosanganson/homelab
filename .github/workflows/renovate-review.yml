@@ -83,8 +83,22 @@ jobs:
 
       - name: Install opencode
         if: ${{ steps.prepare.outputs.skip != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENCODE_VERSION: "1.19.6"
+          # SHA-256 of opencode-linux-x64.tar.gz, matching the digest GitHub lists
+          # for the release asset. Bump with the version.
+          OPENCODE_SHA256: "47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
+        # Download the pinned release and check its checksum instead of running a
+        # remote install script in a job that holds secrets.
         run: |
-          curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+          set -euo pipefail
+          gh release download "v${OPENCODE_VERSION}" --repo anomalyco/opencode \
+            --pattern opencode-linux-x64.tar.gz --dir "$RUNNER_TEMP"
+          echo "${OPENCODE_SHA256}  $RUNNER_TEMP/opencode-linux-x64.tar.gz" | sha256sum --check --strict
+          mkdir -p "$HOME/.opencode/bin"
+          tar -xzf "$RUNNER_TEMP/opencode-linux-x64.tar.gz" -C "$HOME/.opencode/bin" opencode
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
           "$HOME/.opencode/bin/opencode" --version
 
       - name: Checkout reviewed PR context
