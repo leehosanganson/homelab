@@ -17,6 +17,20 @@
   "platformAutomerge": false,
   "internalChecksFilter": "strict",
   "minimumReleaseAge": "14 days",
+  "hostRules": [
+    {
+      "matchHost": "ghcr.io",
+      "concurrentRequestLimit": 2,
+      "maxRequestsPerSecond": 1,
+      "abortOnError": false
+    },
+    {
+      "matchHost": "hub.docker.com",
+      "concurrentRequestLimit": 2,
+      "maxRequestsPerSecond": 1,
+      "abortOnError": false
+    }
+  ],
   "packageRules": [
     {
       "description": "Apply minimum 5-day release age to github-releases (prevents merging unreleased or broken packages)",
