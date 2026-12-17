@@ -17,6 +17,7 @@
   "platformAutomerge": false,
   "internalChecksFilter": "strict",
   "minimumReleaseAge": "14 days",
+  "dockerMaxPages": 10,
   "hostRules": [
     {
       "matchHost": "ghcr.io",
