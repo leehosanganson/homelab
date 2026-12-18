@@ -5,6 +5,7 @@ metadata:
   labels:
     app: qbittorrent
 data:
+  FIREWALL_INPUT_PORTS: "8080,5030"
   VPN_TYPE: wireguard
   VPN_SERVICE_PROVIDER: nordvpn
   SERVER_COUNTRIES: Netherlands
