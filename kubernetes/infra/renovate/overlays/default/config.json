@@ -21,8 +21,8 @@
   "hostRules": [
     {
       "matchHost": "ghcr.io",
-      "concurrentRequestLimit": 2,
-      "maxRequestsPerSecond": 1,
+      "concurrentRequestLimit": 1,
+      "maxRequestsPerSecond": 0.2,
       "abortOnError": false
     },
     {
