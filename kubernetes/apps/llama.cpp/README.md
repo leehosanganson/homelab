@@ -15,7 +15,13 @@ Production (`kubernetes/apps/overlays/production`) selects `overlays/trial-iq2-r
 - **`trial-iq2-f16-mtp`:** speculative decoding with the model's embedded NextN block, and a 256 MiB fit margin.
 - **`trial-iq2-resident-embeddings`:** `--lazy-mode off --load-mode none`. The 10.73 GiB per-layer embedding table is held in process memory instead of being read on demand from the rotational PVC.
 
-The image, the 65,536-token context, the single slot and the 12 GiB request / 16 GiB limit are unchanged.
+The image, the 65,536-token context and the single slot are unchanged. `trial-iq2-resident-embeddings` sets a 13 GiB memory request and a 14 GiB limit; the other overlays keep 12 GiB / 16 GiB.
+
+**GPU node memory (2026-12-20).** `k3s-gpu-01` has about 19.5 GiB of RAM and cannot get more. On 2026-12-20 it ran out of memory and went NotReady for about an hour. The kernel OOM-killed neighbouring pods (Radarr, slskd); the llama.cpp cgroup recorded no `max` or `oom` event, so its own limit was not the cause. The server's real use matched the estimate below (11.8 GiB anonymous memory 12 hours after start), but it had grown to about 14 GiB resident after 12 days. It also shared the node with the media services and LiteLLM, which preferred or tolerated the GPU node, and the 12 GiB request was below its real use, so the scheduler did not count the difference. The fix keeps this fast variant and changes placement and accounting:
+
+- The request (13 GiB) now covers real use, and the limit (14 GiB) keeps growth inside the pod: the pod restarts before the node runs out of memory.
+- The Deployment uses the `gpu-inference` PriorityClass, so it can preempt ordinary pods on the GPU node. Under node memory pressure, the kubelet evicts pods that use more than their request first and then ranks by priority, so while the server stays within its 13 GiB request, ordinary pods are evicted before it.
+- The media services and LiteLLM still tolerate the `gpu` taint but prefer nodes without `nvidia.com/gpu.present`, so they only use the GPU node when the other workers are full.
 
 Measured live on 2026-12-08:
 
@@ -25,7 +31,7 @@ Measured live on 2026-12-08:
 
 The guest CPU still lacks AVX/AVX2 (see issue #1430), so variants that offload weights to the CPU remain slow.
 
-Fall back by changing the production resource entry. Use `trial-iq2-f16-kv` (no extra RAM, about 80 to 89 tokens/s) if host memory pressure appears on `k3s-gpu-01`. Do not fall back to `trial-iq2-f16-mtp`: under on-demand table reads it ran at 15 to 41 tokens/s on real long prompts. Measurements, gates and rationale are in the [performance trial runbook](../../../docs/runbooks/qwen4-performance-trials.md).
+Fall back by changing the production resource entry. Use `trial-iq2-f16-kv` (no extra RAM) if host memory pressure appears on `k3s-gpu-01` again. Its 80 to 89 tokens/s comes from the synthetic workload; it reads the table on demand, so real long prompts may be much slower, as with `trial-iq2-f16-mtp`. Do not fall back to `trial-iq2-f16-mtp`: under on-demand table reads it ran at 15 to 41 tokens/s on real long prompts. Measurements, gates and rationale are in the [performance trial runbook](../../../docs/runbooks/qwen4-performance-trials.md).
 
 ## Memory and CI contract
 

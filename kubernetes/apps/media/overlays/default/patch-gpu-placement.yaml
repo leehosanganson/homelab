@@ -12,8 +12,6 @@
       preferredDuringSchedulingIgnoredDuringExecution:
         - weight: 100
           preference:
-            matchFields:
-              - key: metadata.name
-                operator: In
-                values:
-                  - k3s-gpu-01
+            matchExpressions:
+              - key: nvidia.com/gpu.present
+                operator: DoesNotExist

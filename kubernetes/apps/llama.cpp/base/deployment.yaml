@@ -15,6 +15,7 @@ spec:
         name: llama-cpp
     spec:
       runtimeClassName: nvidia
+      priorityClassName: gpu-inference
       nodeSelector:
         nvidia.com/gpu.present: "true"
       securityContext:

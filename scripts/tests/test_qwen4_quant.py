@@ -73,7 +73,9 @@ class QuantTests(unittest.TestCase):
         args = pod(candidate)["containers"][0]["args"]
         self.assertEqual(args[15:17], ["--lazy-mode", "off"])
         self.assertEqual(args[-2:], ["--load-mode", "none"])
-        self.assertEqual(pod(candidate)["containers"][0]["resources"]["limits"]["memory"], "16Gi")
+        resources = pod(candidate)["containers"][0]["resources"]
+        self.assertEqual((resources["requests"]["memory"], resources["limits"]["memory"]), ("13Gi", "14Gi"))
+        resources["requests"]["memory"], resources["limits"]["memory"] = "12Gi", "16Gi"
         del args[-2:]
         args[16] = "on"
         self.assertEqual(candidate, baseline)

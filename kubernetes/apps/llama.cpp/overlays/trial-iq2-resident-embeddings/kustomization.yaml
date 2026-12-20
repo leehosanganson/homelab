@@ -20,3 +20,15 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/args/-
         value: none
+      - op: test
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 12Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 13Gi
+      - op: test
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 16Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 14Gi

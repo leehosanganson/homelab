@@ -20,6 +20,16 @@ patches:
             operator: Equal
             value: "true"
             effect: NoSchedule
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: nvidia.com/gpu.present
+                      operator: DoesNotExist
 
 resources:
   - litellm-environment.yaml
