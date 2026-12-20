@@ -114,6 +114,13 @@ class ModelDeploymentTests(unittest.TestCase):
         self.assertEqual(self.server["resources"]["limits"]["memory"], "16Gi")
         self.assertEqual(self.server["resources"]["requests"]["memory"], "12Gi")
 
+    def test_server_has_priority_on_the_gpu_node(self):
+        self.assertEqual(self.pod["priorityClassName"], "gpu-inference")
+        priority = next(doc for doc in self.documents if doc["kind"] == "PriorityClass")
+        self.assertEqual(priority["metadata"]["name"], "gpu-inference")
+        self.assertFalse(priority["globalDefault"])
+        self.assertEqual(priority["preemptionPolicy"], "PreemptLowerPriority")
+
     def test_cpu_can_burst_without_changing_scheduling_reservation(self):
         resources = self.server["resources"]
         self.assertEqual(resources["requests"]["cpu"], "2")
