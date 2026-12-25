@@ -38,3 +38,24 @@ patches:
         path: /spec/template/spec/imagePullSecrets
         value:
           - name: factory-harbor
+  # This repository's CI accepts no value written directly in a Pod's env.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: controller
+                env:
+                  - name: FACTORY_PUBLIC
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_PUBLIC}}
+                  - name: FACTORY_WEB_FRONT_HOST
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_WEB_FRONT_HOST}}
+                  - name: FACTORY_ADMIN_PASSWORD_FILE
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_ADMIN_PASSWORD_FILE}}
