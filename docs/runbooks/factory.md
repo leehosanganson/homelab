@@ -2,29 +2,21 @@
 
 [Factory](https://github.com/leehosanganson/factory) is a team workplace where coding agents work as teammates. This is a trial at `https://factory.homelab.leehosanganson.dev`. The Controller, UI and database run in this cluster. The Worker, where agents run, is on another machine. This page describes the configured state in Git; it is not evidence of a live rollout.
 
-The manifests come from Factory's own repository. `kubernetes/apps/factory` adds the address, secrets, image location, storage class and a CloudNativePG database. There is **no backup**: the namespace is not in the Velero schedule and `factory-db` has no Barman store. The `backups: enabled` label does not change that. Both volumes are kept on the NAS if they are deleted.
+The manifests come from Factory's own repository. `kubernetes/apps/factory` adds the address, secrets, image versions, storage class and a CloudNativePG database. There is **no backup**: the namespace is not in the Velero schedule and `factory-db` has no Barman store. The `backups: enabled` label does not change that. Both volumes are kept on the NAS if they are deleted.
 
-## Change the Factory version
+## How Factory stays up to date
 
-Flux applies `main`. An address or an image that does not exist stops the whole `apps-production` Kustomization or leaves Factory without a Pod, so do these in order.
+Factory publishes images with the tag `dev` after every change on its main branch that passed its checks. Renovate looks for a new one with every run and opens one pull request, `renovate/factory-dev`. It moves the two image digests in `overlays/default/kustomization.yaml` and the Factory commit in `base/kustomization.yaml`, and merges when the checks here pass. Flux then applies it. The commit can be a little newer than the images, which appear some minutes after a change.
 
-1. Choose a Factory commit that is on GitHub and build the two images from it. Sign in to Harbor with an account that may push to the project `factory`.
+The Controller restarts with every update. An agent at work keeps working and reports when the Controller is back.
 
-   ```bash
-   tag=trial-$(git rev-parse --short=12 HEAD)
-   docker build --platform linux/amd64 --target controller -t "harbor.leehosanganson.dev/factory/factory-controller:$tag" .
-   docker build --platform linux/amd64 --target web -t "harbor.leehosanganson.dev/factory/factory-ui:$tag" .
-   docker push "harbor.leehosanganson.dev/factory/factory-controller:$tag"
-   docker push "harbor.leehosanganson.dev/factory/factory-ui:$tag"
-   ```
-
-   On 2026-12-25 `docker push` was refused with `unauthorized` although the account had the right to push. `skopeo copy docker-daemon:IMAGE docker://IMAGE` worked with the same account. The cause is not known.
-
-2. In one change, put the full commit twice in `kubernetes/apps/factory/base/kustomization.yaml` and the tag twice in `kubernetes/apps/factory/overlays/default/kustomization.yaml`.
+- **Stop the updates:** set `"enabled": false` in the Factory rule of `kubernetes/infra/renovate/overlays/default/config.json`.
+- **Go back:** stop the updates, then revert the update's commit. An older Factory may refuse a database that a newer one changed, and there is no backup.
+- **Update less often:** replace `dev` with `nightly`. That tag moves once a day.
 
 ## Secrets
 
-These were made on 2026-12-25. The Harbor project `factory` is private, and the robot account can only pull from it. It expires; see `.github/expiring-credentials.toml`.
+These were made on 2026-12-25.
 
 | Key Vault secret | Value |
 | --- | --- |
@@ -34,8 +26,6 @@ These were made on 2026-12-25. The Harbor project `factory` is private, and the 
 | `factory-operator-token` | `openssl rand -hex 32` |
 | `factory-db-password` | `openssl rand -hex 32` |
 | `factory-remote-worker-secret` | `openssl rand -hex 32`. The Worker holds the same value |
-| `factory-harbor-username` | The robot account's full name, such as `robot$factory+k3s-pull` |
-| `factory-harbor-password` | The robot account's secret |
 
 Never make `factory-model-key-secret` again.
 
@@ -68,3 +58,7 @@ The Controller restarts until the database is ready. Then sign in as `admin`. Af
 ## The Worker
 
 It runs in a virtual machine on the Mac mini (192.168.1.240). Set it up with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory-worker.homelab.leehosanganson.dev` as `controller_base_url`, its certificate and key as `client_cert_file` and `client_key_file`, and the value of `factory-remote-worker-secret`.
+
+Factory updates do not reach the Worker. An older Worker keeps working with a newer Controller. To update it, change the Factory commit in `/etc/nixos/flake.nix` in the virtual machine and run `sudo nixos-rebuild switch --flake /etc/nixos#factory-vm`, when no agent is at work.
+
+Claude Code signs in there with a token from `claude setup-token`. It lasts one year; see `.github/expiring-credentials.toml`.

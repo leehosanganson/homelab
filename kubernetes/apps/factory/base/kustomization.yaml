@@ -1,8 +1,9 @@
 # Factory's own manifests: the Controller and the UI. The Worker, where agents
-# run, is on another machine. Every COMMIT is the same full Factory commit.
+# run, is on another machine. Renovate moves both commits to the newest one on
+# Factory's main branch, together with the images in ../overlays/default.
 resources:
-  - https://github.com/leehosanganson/factory//deploy/kubernetes/base?ref=606fc5feeb015f1589c60ab7a7fc5422e608ec9d
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/base?ref=5a2f54675f0f348df84f1ccbedc573acabed0057
   - db
 
 components:
-  - https://github.com/leehosanganson/factory//deploy/kubernetes/components/outside-worker?ref=606fc5feeb015f1589c60ab7a7fc5422e608ec9d
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/components/outside-worker?ref=5a2f54675f0f348df84f1ccbedc573acabed0057

@@ -92,6 +92,26 @@
       "schedule": ["at any time"],
       "automerge": true,
       "autoApprove": true
+    },
+    {
+      "description": "The custom manager below reads Factory's commit. The built-in one would take it for a version",
+      "matchManagers": ["kustomize"],
+      "matchPackageNames": ["leehosanganson/factory"],
+      "enabled": false
+    },
+    {
+      "description": "Keep the Factory trial on the newest dev build: Factory moves :dev only after its own checks passed. Images and manifests move in one PR",
+      "matchPackageNames": [
+        "ghcr.io/leehosanganson/factory-controller",
+        "ghcr.io/leehosanganson/factory-ui",
+        "https://github.com/leehosanganson/factory"
+      ],
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": null,
+      "groupName": "factory-dev",
+      "schedule": ["at any time"],
+      "automerge": true,
+      "autoApprove": true
     }
   ],
   "flux": {
@@ -123,6 +143,19 @@
         "imageName:\\s*(?<depName>ghcr\\.io/tensorchord/cloudnative-vectorchord):(?<currentValue>[^\\s]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes\\/apps\\/factory\\/base\\/kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/leehosanganson/factory//[^\\s?]+\\?ref=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "factory-manifests",
+      "packageNameTemplate": "https://github.com/leehosanganson/factory",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
     }
   ]
 }
