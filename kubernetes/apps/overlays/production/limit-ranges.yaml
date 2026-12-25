@@ -165,3 +165,15 @@ spec:
       defaultRequest:
         cpu: 25m
         memory: 128Mi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-resource-requests
+  namespace: factory
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 25m
+        memory: 128Mi

@@ -1,0 +1,8 @@
+# Factory's own manifests: the Controller and the UI. The Worker, where agents
+# run, is on another machine. Every COMMIT is the same full Factory commit.
+resources:
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/base?ref=COMMIT
+  - db
+
+components:
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/components/outside-worker?ref=COMMIT

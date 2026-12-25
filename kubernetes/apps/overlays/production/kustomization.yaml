@@ -5,6 +5,7 @@ resources:
   - ../../homepage/overlays/default
   - ../../commafeed/overlays/default
   - ../../coder/overlays/default
+  - ../../factory/overlays/default
   - ../../grimmory/overlays/default
   - ../../home-assistant/overlays/default
   - ../../it-tools/overlays/default

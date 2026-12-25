@@ -1,0 +1,40 @@
+namespace: factory
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - secrets.yaml
+
+configMapGenerator:
+  - name: factory-settings
+    envs:
+      - settings.env
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+# IMAGE-TAG: one Factory version for both, built from the commit in ../../base.
+images:
+  - name: ghcr.io/leehosanganson/factory-controller
+    newName: harbor.leehosanganson.dev/factory/factory-controller
+    newTag: IMAGE-TAG
+  - name: ghcr.io/leehosanganson/factory-ui
+    newName: harbor.leehosanganson.dev/factory/factory-ui
+    newTag: IMAGE-TAG
+
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: controller-data
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: synology-retain
+  # The Harbor project is private.
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: factory-harbor
