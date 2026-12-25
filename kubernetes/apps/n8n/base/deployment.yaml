@@ -22,7 +22,7 @@ spec:
             - name: n8n-pvc
               mountPath: /data
       containers:
-        - image: n8nio/n8n:3.3.0@sha256:e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e
+        - image: n8nio/n8n:3.8.0@sha256:5817a5cd561e7b49ccbb706e6cbc900b3dc61803a525d33cfff6b180e2d81609
           name: n8n
           ports:
             - containerPort: 5678
