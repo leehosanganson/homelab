@@ -36,6 +36,7 @@ Then any staged `.dot` file is automatically re-rendered to SVG on commit. Requi
 - [runbooks/authentik-sso.md](runbooks/authentik-sso.md) — Authentik sign-in, first administrator setup, backup verification, and access management
 - [runbooks/remote-browser.md](runbooks/remote-browser.md) — Remote browser profile cutover, access, and rollback
 - [runbooks/langfuse.md](runbooks/langfuse.md) — Langfuse prerequisites, rollout checks, and backup coverage
+- [runbooks/factory.md](runbooks/factory.md) — Factory trial prerequisites, client address fix, rollout checks and Worker
 - [runbooks/iac-terraform-opentofu-provisioning.md](runbooks/iac-terraform-opentofu-provisioning.md) — Terraform/OpenTofu provisioning of NixOS VMs on Proxmox
 - [runbooks/iac-nixos-configurations.md](runbooks/iac-nixos-configurations.md) — Build NixOS host configurations and installer images, install systems and update hosts
 - [runbooks/k3s-cilium-cleanup.md](runbooks/k3s-cilium-cleanup.md) — Remaining host cleanup, Flux retirement order, and recovery gates

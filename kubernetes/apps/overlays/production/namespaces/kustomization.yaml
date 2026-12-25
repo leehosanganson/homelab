@@ -20,3 +20,4 @@ resources:
   - immich.yaml
   - searxng.yaml
   - langfuse.yaml
+  - factory.yaml

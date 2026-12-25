@@ -1,0 +1,68 @@
+namespace: factory
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - secrets.yaml
+  - worker-entrance.yaml
+
+configMapGenerator:
+  - name: factory-settings
+    envs:
+      - settings.env
+
+# Public: the key stays on the Worker's machine.
+secretGenerator:
+  - name: factory-worker-client
+    files:
+      - ca.crt=worker-client.crt
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+# One Factory version for both, built from the commit in ../../base.
+images:
+  - name: ghcr.io/leehosanganson/factory-controller
+    newName: harbor.leehosanganson.dev/factory/factory-controller
+    newTag: trial-606fc5feeb01
+  - name: ghcr.io/leehosanganson/factory-ui
+    newName: harbor.leehosanganson.dev/factory/factory-ui
+    newTag: trial-606fc5feeb01
+
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: controller-data
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: synology-retain
+  # The Harbor project is private.
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: factory-harbor
+  # This repository's CI accepts no value written directly in a Pod's env.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: controller
+                env:
+                  - name: FACTORY_PUBLIC
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_PUBLIC}}
+                  - name: FACTORY_WEB_FRONT_HOST
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_WEB_FRONT_HOST}}
+                  - name: FACTORY_ADMIN_PASSWORD_FILE
+                    value: null
+                    valueFrom: {configMapKeyRef: {name: factory-settings, key: FACTORY_ADMIN_PASSWORD_FILE}}
