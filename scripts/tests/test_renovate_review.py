@@ -290,6 +290,7 @@ class AgentBoundaryTests(unittest.TestCase):
     def test_digest_only_updates_skip_review_and_queue(self):
         reviewed = ("github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') "
                     "&& github.head_ref != 'renovate/weekly-image-digests' "
+                    "&& github.head_ref != 'renovate/factory-dev' "
                     "&& !contains(github.event.pull_request.title, ' digest to '))")
         concurrency = self.workflow[self.workflow.index("concurrency:"):self.workflow.index("jobs:")]
         self.assertIn(f"group: ${{{{ ({reviewed}) && github.workflow || format(", concurrency)
