@@ -4,23 +4,30 @@ resources:
   - ../../base
   - ingress.yaml
   - secrets.yaml
+  - worker-entrance.yaml
 
 configMapGenerator:
   - name: factory-settings
     envs:
       - settings.env
 
+# Public: the key stays on the Worker's machine.
+secretGenerator:
+  - name: factory-worker-client
+    files:
+      - ca.crt=worker-client.crt
+
 generatorOptions:
   disableNameSuffixHash: true
 
-# IMAGE-TAG: one Factory version for both, built from the commit in ../../base.
+# One Factory version for both, built from the commit in ../../base.
 images:
   - name: ghcr.io/leehosanganson/factory-controller
     newName: harbor.leehosanganson.dev/factory/factory-controller
-    newTag: IMAGE-TAG
+    newTag: trial-606fc5feeb01
   - name: ghcr.io/leehosanganson/factory-ui
     newName: harbor.leehosanganson.dev/factory/factory-ui
-    newTag: IMAGE-TAG
+    newTag: trial-606fc5feeb01
 
 patches:
   - target:

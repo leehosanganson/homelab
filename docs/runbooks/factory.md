@@ -4,13 +4,11 @@
 
 The manifests come from Factory's own repository. `kubernetes/apps/factory` adds the address, secrets, image location, storage class and a CloudNativePG database. There is **no backup**: the namespace is not in the Velero schedule and `factory-db` has no Barman store. The `backups: enabled` label does not change that. Both volumes are kept on the NAS if they are deleted.
 
-## Before the first rollout
+## Change the Factory version
 
-Do these before merging. Flux applies `main`, and a `COMMIT` that is left in stops the whole `apps-production` Kustomization, not only Factory.
+Flux applies `main`. An address or an image that does not exist stops the whole `apps-production` Kustomization or leaves Factory without a Pod, so do these in order.
 
-1. Replace both `COMMIT` in `kubernetes/apps/factory/base/kustomization.yaml` with one full Factory commit that is on GitHub.
-2. In Harbor, create the private project `factory` and a robot account that can only pull from it. If the account expires, add it to `.github/expiring-credentials.toml`.
-3. Build the Controller and UI images from that commit for `amd64` and push them. Then replace both `IMAGE-TAG` in `kubernetes/apps/factory/overlays/default/kustomization.yaml`.
+1. Choose a Factory commit that is on GitHub and build the two images from it. Sign in to Harbor with an account that may push to the project `factory`.
 
    ```bash
    tag=trial-$(git rev-parse --short=12 HEAD)
@@ -20,8 +18,13 @@ Do these before merging. Flux applies `main`, and a `COMMIT` that is left in sto
    docker push "harbor.leehosanganson.dev/factory/factory-ui:$tag"
    ```
 
-4. Create the Key Vault secrets below.
-5. Make Traefik see [the real client address](#the-real-client-address).
+   On 2026-12-25 `docker push` was refused with `unauthorized` although the account had the right to push. `skopeo copy docker-daemon:IMAGE docker://IMAGE` worked with the same account. The cause is not known.
+
+2. In one change, put the full commit twice in `kubernetes/apps/factory/base/kustomization.yaml` and the tag twice in `kubernetes/apps/factory/overlays/default/kustomization.yaml`.
+
+## Secrets
+
+These were made on 2026-12-25. The Harbor project `factory` is private, and the robot account can only pull from it. It expires; see `.github/expiring-credentials.toml`.
 
 | Key Vault secret | Value |
 | --- | --- |
@@ -34,26 +37,23 @@ Do these before merging. Flux applies `main`, and a `COMMIT` that is left in sto
 | `factory-harbor-username` | The robot account's full name, such as `robot$factory+k3s-pull` |
 | `factory-harbor-password` | The robot account's secret |
 
+Never make `factory-model-key-secret` again.
+
+## The Worker's entrance
+
+The Worker has its own address, `https://factory-worker.homelab.leehosanganson.dev`. There, Traefik asks for a certificate and accepts only `worker-client.crt`. It passes on `POST` requests below `/v1/worker/` and nothing else. The Worker secret is still required. The main address refuses every Worker.
+
+An allowed-address list cannot do this here: Traefik sees the address of a node, not of the visitor. For the same reason, wrong passwords from one person slow down sign-in for everyone.
+
+The key was made on the Worker's machine and stays there. `worker-client.crt` is public. To renew it, or to add a machine, make a pair there with the command in [Factory's guide](https://github.com/leehosanganson/factory/blob/main/docs/features/kubernetes.md#a-certificate-for-the-worker), and put the new certificate into `worker-client.crt`. One file can hold several. To shut a machine out, take its certificate out of the file. Traefik keeps connections that are already open, so also change `factory-remote-worker-secret` when a machine was stolen.
+
+After every change to `worker-entrance.yaml`, or to Traefik, check the lock:
+
 ```bash
-for name in admin-password api-key model-key-secret operator-token db-password remote-worker-secret; do
-  az keyvault secret set --vault-name lhs-kubernetes-keyvault --name "factory-$name" --value "$(openssl rand -hex 32)" --output none
-done
+curl -sS -X POST https://factory-worker.homelab.leehosanganson.dev/v1/worker/claims
 ```
 
-Run the loop once only. A second run would replace the values.
-
-## The real client address
-
-Traefik does not see who connects. HAProxy opens its own connection to a node, and the node replaces the address again. On 2026-12-25, 14 test requests reached an application as `10.44.5.151`, `10.44.6.187` and `10.44.7.186`: the three control-plane nodes.
-
-For Factory this means that the Worker gets error 403, because `FACTORY_WORKER_ADDRESSES` in `settings.env` never matches, and that wrong passwords from one person slow down sign-in for everyone. Do not add `10.44.0.0/16` to `FACTORY_WORKER_ADDRESSES`: that opens the Worker routes to every visitor, with only the Worker secret in the way.
-
-The fix is the PROXY protocol, in this order. It touches every application behind Traefik, so make it a separate change:
-
-1. In the Traefik values, set `ports.websecure.proxyProtocol.trustedIPs: ["10.44.0.0/16"]`. Check that other applications still open.
-2. In `nixos/modules/haproxy.nix`, add `send-proxy-v2` to the three servers of `backend k3s`. Update one HAProxy machine at a time.
-
-To undo it, go in the opposite order. A device that connects straight to a node, or a Pod, can still claim another address, so the Worker secret stays the real lock.
+It must fail with a certificate error. An HTTP answer means that the lock is open: remove the `IngressRoute`.
 
 ## Check a rollout
 
@@ -67,4 +67,4 @@ The Controller restarts until the database is ready. Then sign in as `admin`. Af
 
 ## The Worker
 
-Set up the other machine with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory.homelab.leehosanganson.dev` as `controller_base_url` and the value of `factory-remote-worker-secret`. Put the address it connects from in `FACTORY_WORKER_ADDRESSES`: `192.168.1.240` is the Mac mini, which is right only if its virtual machine shares the Mac's address.
+It runs in a virtual machine on the Mac mini (192.168.1.240). Set it up with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory-worker.homelab.leehosanganson.dev` as `controller_base_url`, its certificate and key as `client_cert_file` and `client_key_file`, and the value of `factory-remote-worker-secret`.
