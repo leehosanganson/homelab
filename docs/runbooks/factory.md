@@ -65,7 +65,7 @@ In the virtual machine:
 
 ```bash
 sudo journalctl -u factory-update -n 50     # what the last updates did
-sudo systemctl start factory-update         # look for an update now
+sudo systemctl start factory-update         # look for an update now; returns when it is done
 sudo systemctl stop factory-update.timer    # pause updates until the next start of the machine
 sudo rm /var/lib/factory-update/skip        # try a version again that did not stay up
 ```
