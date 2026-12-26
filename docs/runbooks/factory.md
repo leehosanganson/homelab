@@ -6,11 +6,11 @@ The manifests come from Factory's own repository. `kubernetes/apps/factory` adds
 
 ## How Factory stays up to date
 
-Factory publishes images with the tag `dev` after every change on its main branch that passed its checks. Renovate looks for a new one with every run and opens one pull request, `renovate/factory-dev`. It moves the two image digests in `overlays/default/kustomization.yaml` and the Factory commit in `base/kustomization.yaml`, and merges when the checks here pass. Flux then applies it. The commit can be a little newer than the images, which appear some minutes after a change.
+Factory publishes images with the tag `dev` after every change on its main branch that passed its checks. Renovate has its own job for Factory, `renovate-factory`, which looks for a new one every 10 minutes and opens one pull request, `renovate-factory/factory-dev`. It moves the two image digests in `overlays/default/kustomization.yaml` and the Factory commit in `base/kustomization.yaml`, and merges on the next run after the checks here pass. The usual Renovate job runs every 6 hours, and an update merges only on a run that finds no newer one, so with that job Factory never got its updates. Flux then applies it. The commit can be a little newer than the images, which appear some minutes after a change.
 
 The Controller restarts with every update. An agent at work keeps working and reports when the Controller is back.
 
-- **Stop the updates:** set `"enabled": false` in the Factory rule of `kubernetes/infra/renovate/overlays/default/config.json`.
+- **Stop the updates:** set `"enabled": false` in the Factory rule of `kubernetes/infra/renovate/overlays/default/factory.json`.
 - **Go back:** stop the updates, then revert the update's commit. An older Factory may refuse a database that a newer one changed, and there is no backup.
 - **Update less often:** replace `dev` with `nightly`. That tag moves once a day.
 
