@@ -7,3 +7,4 @@ data:
   NAVIDROME__ND_LOGLEVEL: info
   NAVIDROME__ND_SESSIONTIMEOUT: 24h
   NAVIDROME__ND_BASEURL: /
+  NAVIDROME__ND_AGENTS: deezer,lastfm,listenbrainz
