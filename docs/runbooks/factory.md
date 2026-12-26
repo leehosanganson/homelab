@@ -6,7 +6,7 @@ The manifests come from Factory's own repository. `kubernetes/apps/factory` adds
 
 ## How Factory stays up to date
 
-Factory publishes images with the tag `dev` after every change on its main branch that passed its checks. Renovate has its own job for Factory, `renovate-factory`, which looks for a new one every 10 minutes and opens one pull request, `renovate-factory/factory-dev`. It moves the two image digests in `overlays/default/kustomization.yaml` and the Factory commit in `base/kustomization.yaml`, and merges on the next run after the checks here pass. The usual Renovate job runs every 6 hours, and an update merges only on a run that finds no newer one, which is too slow for Factory. Flux then applies it. The commit can be a little newer than the images, which appear some minutes after a change.
+Factory publishes images with the tag `dev` after every change on its main branch that passed its checks. Renovate has its own job for Factory, `renovate-factory`, which looks for a new one every 10 minutes and opens one pull request, `renovate-factory/factory-dev`. It moves the two image digests in `overlays/default/kustomization.yaml` and the Factory commit in `base/kustomization.yaml`, and merges on the next run after the checks here pass. The usual Renovate job runs every 6 hours, and an update merges only on a run that finds no newer one, which is too slow for Factory. Flux then applies it. The commit is always one that passed Factory's checks. It can be a little newer than the images when changes follow each other quickly, because `dev` then waits for the newest one.
 
 The Controller restarts with every update. An agent at work keeps working and reports when the Controller is back.
 
