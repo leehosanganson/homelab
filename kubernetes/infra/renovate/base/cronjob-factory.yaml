@@ -31,9 +31,11 @@ spec:
                   memory: 512Mi
                 limits:
                   memory: 2Gi
-              # Optional so Renovate still runs, unauthenticated to ghcr.io,
-              # if the renovate-ghcr secret has not synced.
               envFrom:
+                - configMapRef:
+                    name: renovate-factory-env
+                # Optional so Renovate still runs, unauthenticated to ghcr.io,
+                # if the renovate-ghcr secret has not synced.
                 - secretRef:
                     name: renovate-ghcr
                     optional: true
@@ -43,10 +45,6 @@ spec:
                     secretKeyRef:
                       name: renovate-env
                       key: token
-                - name: RENOVATE_CONFIG_FILE
-                  value: /usr/src/app/factory.json
-                - name: LOG_LEVEL
-                  value: "debug"
               volumeMounts:
                 - name: renovate-config
                   mountPath: /usr/src/app/factory.json

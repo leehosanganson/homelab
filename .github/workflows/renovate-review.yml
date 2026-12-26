@@ -19,7 +19,7 @@ on:
 # Runs that skip the review get their own group, so they finish at once
 # instead of waiting hours behind real reviews.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') && github.head_ref != 'renovate/weekly-image-digests' && !contains(github.event.pull_request.title, ' digest to '))) && github.workflow || format('{0}-skip-{1}', github.workflow, github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') && github.head_ref != 'renovate/weekly-image-digests' && github.head_ref != 'renovate/factory-dev' && !contains(github.event.pull_request.title, ' digest to '))) && github.workflow || format('{0}-skip-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: false
   queue: max
 
@@ -27,7 +27,7 @@ jobs:
   review-renovate-pr:
     # Digest-only updates rebuild the same tag and have no release notes, so an
     # AI review adds no signal. A manual run always reviews.
-    if: ${{ github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') && github.head_ref != 'renovate/weekly-image-digests' && !contains(github.event.pull_request.title, ' digest to ')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'renovate/') && github.head_ref != 'renovate/weekly-image-digests' && github.head_ref != 'renovate/factory-dev' && !contains(github.event.pull_request.title, ' digest to ')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

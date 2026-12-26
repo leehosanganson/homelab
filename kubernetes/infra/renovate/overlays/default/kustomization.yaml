@@ -11,3 +11,9 @@ configMapGenerator:
     name: renovate-config
     options:
       disableNameSuffixHash: true
+  - literals:
+      - RENOVATE_CONFIG_FILE=/usr/src/app/factory.json
+      - LOG_LEVEL=debug
+    name: renovate-factory-env
+    options:
+      disableNameSuffixHash: true
