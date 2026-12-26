@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-factory
+spec:
+  # Factory makes a new build after every change. An update merges in the run after its checks pass, so with a slow
+  # schedule there would always be a newer build first, and nothing would ever merge.
+  schedule: "3-59/10 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          # The image's own user. Renovate installs tools such as the flux CLI
+          # into /opt/containerbase, which only this user can write.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 0
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:44.263.1@sha256:0efa7b743c52015c08a5bd2bb98fbc16f735a4e684a45526c622eddce00be909
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              envFrom:
+                - configMapRef:
+                    name: renovate-factory-env
+                # Optional so Renovate still runs, unauthenticated to ghcr.io,
+                # if the renovate-ghcr secret has not synced.
+                - secretRef:
+                    name: renovate-ghcr
+                    optional: true
+              env:
+                - name: RENOVATE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: renovate-env
+                      key: token
+              volumeMounts:
+                - name: renovate-config
+                  mountPath: /usr/src/app/factory.json
+                  subPath: factory.json
+          restartPolicy: Never
+          volumes:
+            - name: renovate-config
+              configMap:
+                name: renovate-config

@@ -1,0 +1,53 @@
+{
+  "platform": "github",
+  "repositories": [
+    "leehosanganson/homelab"
+  ],
+  "gitAuthor": "Renovate Bot <bot@renovateapp.com>",
+  "onboarding": false,
+  "requireConfig": "optional",
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard"
+  ],
+  "branchPrefix": "renovate-factory/",
+  "includePaths": ["kubernetes/apps/factory/**"],
+  "enabledManagers": ["kustomize", "custom.regex"],
+  "prHourlyLimit": 0,
+  "rebaseWhen": "conflicted",
+  "platformAutomerge": false,
+  "packageRules": [
+    {
+      "description": "The other job looks after everything else",
+      "matchPackageNames": ["*"],
+      "enabled": false
+    },
+    {
+      "description": "Keep the Factory trial on the newest dev build: Factory moves :dev only after its own checks passed. Images and manifests move in one PR",
+      "matchPackageNames": [
+        "ghcr.io/leehosanganson/factory-controller",
+        "ghcr.io/leehosanganson/factory-ui",
+        "https://github.com/leehosanganson/factory"
+      ],
+      "enabled": true,
+      "groupName": "factory-dev",
+      "automerge": true,
+      "autoApprove": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^kubernetes\\/apps\\/factory\\/base\\/kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "github\\.com/leehosanganson/factory//[^\\s?]+\\?ref=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "factory-manifests",
+      "packageNameTemplate": "https://github.com/leehosanganson/factory",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
+  ]
+}
