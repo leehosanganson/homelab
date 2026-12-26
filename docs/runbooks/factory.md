@@ -59,6 +59,15 @@ The Controller restarts until the database is ready. Then sign in as `admin`. Af
 
 It runs in a virtual machine on the Mac mini (192.168.1.240). Set it up with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory-worker.homelab.leehosanganson.dev` as `controller_base_url`, its certificate and key as `client_cert_file` and `client_key_file`, and the value of `factory-remote-worker-secret`.
 
-Factory updates do not reach the Worker. An older Worker keeps working with a newer Controller. To update it, change the Factory commit in `/etc/nixos/flake.nix` in the virtual machine and run `sudo nixos-rebuild switch --flake /etc/nixos#factory-vm`, when no agent is at work.
+The Worker follows the `dev` build by itself. Every 10 minutes, `factory-update.service` reads the commit of the newest `dev` image, which exists only when that build passed its checks. It builds that commit, waits for one minute without an agent at work, and switches. A version that does not stay up is undone and not tried again. Only Factory moves; the other packages stay as they are in `/etc/nixos/flake.lock`.
+
+In the virtual machine:
+
+```bash
+sudo journalctl -u factory-update -n 50     # what the last updates did
+sudo systemctl start factory-update         # look for an update now
+sudo systemctl stop factory-update.timer    # pause updates until the next start of the machine
+sudo rm /var/lib/factory-update/skip        # try a version again that did not stay up
+```
 
 Claude Code signs in there with a token from `claude setup-token`. It lasts one year; see `.github/expiring-credentials.toml`.
