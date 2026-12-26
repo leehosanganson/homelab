@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: navidrome
-          image: deluan/navidrome:0.64.2@sha256:38dc2727bfcfd5ede290f8ada114fc90368146f265ae4701ddddbcbe2a44ee52
+          image: deluan/navidrome:0.66.0@sha256:3df0fca81d2b81d3ccff31ab654dff091f87925aaf88ff1724fc4a6baed2e04f
           imagePullPolicy: Always
           resources:
             limits:
@@ -54,6 +54,11 @@ spec:
                 configMapKeyRef:
                   name: navidrome-environment
                   key: NAVIDROME__ND_BASEURL
+            - name: ND_AGENTS
+              valueFrom:
+                configMapKeyRef:
+                  name: navidrome-environment
+                  key: NAVIDROME__ND_AGENTS
             - name: ND_LASTFM_APIKEY
               valueFrom:
                 secretKeyRef:
