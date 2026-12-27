@@ -42,9 +42,10 @@ server:
         main:
           resources:
             requests:
-              memory: 768Mi
-            limits:
               memory: 1.5Gi
+            limits:
+              # Concurrent thumbnail jobs for 40 MP photos exceed 1.5Gi; the uncapped peak was 2.5Gi.
+              memory: 3Gi
   ingress:
     main:
       enabled: true
