@@ -12,6 +12,11 @@ spec:
         kind: HelmRepository
         name: immich-app
         namespace: flux-system
+  # The chart's values schema has an external $ref, which Flux's Helm version refuses to load.
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   valuesFrom:
     - kind: ConfigMap
       name: immich-values
