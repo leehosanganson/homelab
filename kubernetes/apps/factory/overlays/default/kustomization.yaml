@@ -7,6 +7,11 @@ resources:
   - worker-entrance.yaml
 
 configMapGenerator:
+  # Factory's own server.json plus the three sign-in services.
+  - name: factory-controller
+    behavior: replace
+    files:
+      - server.json
   - name: factory-settings
     envs:
       - settings.env
