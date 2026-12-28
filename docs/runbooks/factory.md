@@ -24,10 +24,19 @@ These were made on 2026-12-25.
 | `factory-api-key` | `openssl rand -hex 32` |
 | `factory-model-key-secret` | `openssl rand -hex 32`. Never change it: saved AI keys cannot be read without it |
 | `factory-operator-token` | `openssl rand -hex 32` |
+| `factory-github-client-secret` | From the GitHub OAuth app of Factory |
+| `factory-google-client-secret` | From the Google OAuth client of Factory |
+| `factory-authentik-client-secret` | `openssl rand -hex 32`. Authentik and Factory both read it |
 | `factory-db-password` | `openssl rand -hex 32` |
 | `factory-remote-worker-secret` | `openssl rand -hex 32`. The Worker holds the same value |
 
 Never make `factory-model-key-secret` again.
+
+## Sign-in with Authentik
+
+`kubernetes/infra/authentik/overlays/default/blueprint-factory.yaml` makes the provider and the application `factory` in Authentik, and gives access to the group `homelab-allowlist` only. Authentik applies the file again when it changes and about every hour, so a change made by hand to those settings does not last. Add people to the group in the admin interface.
+
+The callback address is `https://factory.homelab.leehosanganson.dev/ui/sign-in/oidc/callback`. To roll back, remove the file and its lines in `kustomization.yaml` and `values.yaml`, then delete the application and the provider `Factory` in Authentik: removing the file does not delete them. Signing in to Factory with a password keeps working.
 
 ## The Worker's entrance
 

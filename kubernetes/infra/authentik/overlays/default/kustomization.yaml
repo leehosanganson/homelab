@@ -12,3 +12,8 @@ configMapGenerator:
       disableNameSuffixHash: true
       labels:
         helm.toolkit.fluxcd.io/watch: "true"
+  - files:
+      - factory.yaml=blueprint-factory.yaml
+    name: authentik-blueprint-factory
+    options:
+      disableNameSuffixHash: true
