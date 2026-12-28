@@ -1,0 +1,59 @@
+{
+  "mode": "local_process",
+  "execution": {
+    "mode": "local"
+  },
+  "listen_address": "0.0.0.0:8080",
+  "repositories": {
+    "local": "/var/lib/factory/checkouts/local"
+  },
+  "harness": {
+    "executable": "/usr/local/bin/pi",
+    "args": [
+      "-p",
+      "--append-system-prompt",
+      "{system_prompt}",
+      "{task}"
+    ]
+  },
+  "api_key_file": "/etc/factory/api-key",
+  "principals": [
+    {
+      "id": "local-operator",
+      "role": "operator",
+      "token_file": "/etc/factory/operator-verifier.json",
+      "enabled": true
+    }
+  ],
+  "persistence": {
+    "backend": "postgres",
+    "dsn_file": "/etc/factory/database-url"
+  },
+  "workers_enabled": false,
+  "remote_worker_api": {
+    "enabled": true,
+    "secret_file": "/run/factory-secrets/remote-worker-secret"
+  },
+  "web_ui": {
+    "enabled": true,
+    "operator_id": "local-operator",
+    "setup_directory": "/var/lib/factory/setup",
+    "model_key_secret_file": "/etc/factory/model-key-secret",
+    "sign_in_providers": {
+      "github": {
+        "client_id": "Ov23liIzfdVxJkWvSzUM",
+        "client_secret_file": "/etc/factory/github-client-secret"
+      },
+      "google": {
+        "client_id": "437870950373-uvs0a38uuochfq1822hopai47co5sk31.apps.googleusercontent.com",
+        "client_secret_file": "/etc/factory/google-client-secret"
+      },
+      "oidc": {
+        "name": "Authentik",
+        "issuer": "https://authentik.homelab.leehosanganson.dev/application/o/factory/",
+        "client_id": "factory",
+        "client_secret_file": "/etc/factory/authentik-client-secret"
+      }
+    }
+  }
+}
