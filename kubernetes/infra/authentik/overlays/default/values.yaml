@@ -55,7 +55,18 @@ server:
         hosts:
           - authentik.homelab.leehosanganson.dev
 
+blueprints:
+  configMaps:
+    - authentik-blueprint-factory
+
 worker:
+  # Read by blueprint-factory.yaml.
+  env:
+    - name: FACTORY_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: authentik-factory-client
+          key: client-secret
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
