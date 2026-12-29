@@ -44,7 +44,7 @@ The Worker has its own address, `https://factory-worker.homelab.leehosanganson.d
 
 An allowed-address list cannot do this here: Traefik sees the address of a node, not of the visitor. For the same reason, wrong passwords from one person slow down sign-in for everyone.
 
-The key was made on the Worker's machine and stays there. `worker-client.crt` is public. To renew it, or to add a machine, make a pair there with the command in [Factory's guide](https://github.com/leehosanganson/factory/blob/main/docs/features/kubernetes.md#a-certificate-for-the-worker), and put the new certificate into `worker-client.crt`. One file can hold several. To shut a machine out, take its certificate out of the file. Traefik keeps connections that are already open, so also change `factory-remote-worker-secret` when a machine was stolen.
+The key was made on the Worker's machine and stays there. `worker-client.crt` is public and holds one certificate for each machine: the Mac mini's and that of `lhs-desktop` (valid until 2027-12-29). To renew it, or to add a machine, make a pair there with the command in [Factory's guide](https://github.com/leehosanganson/factory/blob/main/docs/features/kubernetes.md#a-certificate-for-the-worker), and put the new certificate into `worker-client.crt`. One file can hold several. To shut a machine out, take its certificate out of the file. Traefik keeps connections that are already open, so also change `factory-remote-worker-secret` when a machine was stolen.
 
 After every change to `worker-entrance.yaml`, or to Traefik, check the lock:
 
