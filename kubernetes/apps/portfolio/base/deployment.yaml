@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: portfolio
-          image: harbor.leehosanganson.dev/leehosanganson/portfolio:latest@sha256:8e6264b271ab785c0b371a9aacd57c5704fc1b5d43252b202d4aa69e27903efe
+          image: harbor.leehosanganson.dev/leehosanganson/portfolio:latest@sha256:3dad4e5722965abdbe1947ee5caa086b05a553e636babe9dfc92a051c61ac59c
           imagePullPolicy: Always
           ports:
             - containerPort: 80
