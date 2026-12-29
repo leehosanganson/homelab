@@ -4,8 +4,9 @@ metadata:
   name: renovate-factory
 spec:
   # Factory makes a new build after every change. An update merges in the run after its checks pass, so with a slow
-  # schedule there would always be a newer build first, and nothing would ever merge.
-  schedule: "3-59/10 * * * *"
+  # schedule there would always be a newer build first, and nothing would ever merge. Factory's builds can be ten
+  # minutes apart, the checks take one minute and a run half a minute, so three minutes leaves room.
+  schedule: "*/3 * * * *"
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
