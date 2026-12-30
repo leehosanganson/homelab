@@ -52,8 +52,8 @@ A switch on the Mac restarts the machine only when `launchd` sees a change in ho
 
 When `~/factory-vm/state/factory` is gone, the Mac creates a machine from a plain image. Then:
 
-1. On the Mac, remove `~/factory-vm/known_hosts`, because the new machine has a new key.
-2. Sign in with `ssh -p 60022 127.0.0.1` and run `sudo nixos-rebuild switch --flake 'github:leehosanganson/homelab?dir=nixos/factory-worker#factory-vm'`.
+1. On the Mac, remove `~/factory-vm/known_hosts` and run `ssh-keygen -R '[127.0.0.1]:60022'`, because the new machine has a new key.
+2. The plain image does not know our SSH keys yet. Sign in with `LIMA_HOME=~/factory-vm/state limactl shell factory` and run `sudo nixos-rebuild switch --flake 'github:leehosanganson/homelab?dir=nixos/factory-worker#factory-vm'`.
 3. Put `client.crt`, `client.key` and `shared` back in `/var/lib/factory-worker-secret`, owned by `factory-worker` and with mode 400.
 4. On the Mac, run `factory-send-secrets`.
 
