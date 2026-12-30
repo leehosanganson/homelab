@@ -66,9 +66,9 @@ The Controller restarts until the database is ready. Then sign in as `admin`. Af
 
 ## The Worker
 
-It runs in a virtual machine on the Mac mini (192.168.1.240). Set it up with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory-worker.homelab.leehosanganson.dev` as `controller_base_url`, its certificate and key as `client_cert_file` and `client_key_file`, and the value of `factory-remote-worker-secret`.
+There are two, on `lhs-desktop` and in a virtual machine on the Mac mini (192.168.1.240). Their setup is in [factory-worker.md](factory-worker.md); this part is about the one on the Mac. For another computer, start with [Factory's Worker guide](https://github.com/leehosanganson/factory/blob/main/docs/features/nix-worker.md). It needs `https://factory-worker.homelab.leehosanganson.dev` as `controller_base_url`, its certificate and key as `client_cert_file` and `client_key_file`, and the value of `factory-remote-worker-secret`.
 
-The Worker follows the `dev` build by itself. Every 10 minutes, `factory-update.service` reads the commit of the newest `dev` image, which exists only when that build passed its checks. It builds that commit, waits for one minute without an agent at work, and switches. A version that does not stay up is undone and not tried again. Only Factory moves; the other packages stay as they are in `/etc/nixos/flake.lock`.
+The machine follows this repository's `nixos/factory-worker`, `dotfiles` and the `dev` build by itself. Every 10 minutes, `factory-update.service` reads the commit of the newest `dev` image, which exists only when that build passed its checks. It builds that commit with the newest `main` of both repositories, waits for one minute without an agent at work, and switches. A version that does not stay up is undone and not tried again. The other packages stay as they are in `nixos/factory-worker/flake.lock`.
 
 In the virtual machine:
 
