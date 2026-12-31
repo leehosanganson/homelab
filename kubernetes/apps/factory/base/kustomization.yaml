@@ -2,8 +2,8 @@
 # run, is on another machine. Renovate moves both commits to the newest one on
 # Factory's main branch, together with the images in ../overlays/default.
 resources:
-  - https://github.com/leehosanganson/factory//deploy/kubernetes/base?ref=7fea1ee34ccf599d0793aa99ae7ffbc856934d7b
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/base?ref=aa5ab78e73a3f0a697000acd3b88db83e7d2ad44
   - db
 
 components:
-  - https://github.com/leehosanganson/factory//deploy/kubernetes/components/outside-worker?ref=7fea1ee34ccf599d0793aa99ae7ffbc856934d7b
+  - https://github.com/leehosanganson/factory//deploy/kubernetes/components/outside-worker?ref=aa5ab78e73a3f0a697000acd3b88db83e7d2ad44
