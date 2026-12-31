@@ -28,9 +28,9 @@ generatorOptions:
 # Factory publishes `dev` after every change on its main branch that passed its checks.
 images:
   - name: ghcr.io/leehosanganson/factory-controller
-    newTag: dev@sha256:e03346c0eda39a29508f68246739e9f4cd14dfd1fd284b3a874b427240e59cc6
+    newTag: dev@sha256:e08b316f64928ce0e0996a10924321b738d77fd4c8992f1a47b4ca65af68d611
   - name: ghcr.io/leehosanganson/factory-ui
-    newTag: dev@sha256:154c5fa8f8504559c855b35dae8c475d7e76a55f3de475fd77e13af94562bddb
+    newTag: dev@sha256:ecc95f40050dd06479dd4d91c39bb3c121750406db0b7f3b4291baefa1125804
 
 patches:
   - target:
