@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: termix
-          image: ghcr.io/lukegus/termix:26.11.3@sha256:f5a208e3c570fa5d3ec65dc2ad462eacf96e0d9a7f4f84410e5694f5a388f5ba
+          image: ghcr.io/lukegus/termix:26.12.1@sha256:5bd2567df887c00d5d066ac282f0ae75ab290f3165ad046d74e2ff8bcd3d79a8
           ports:
             - containerPort: 8080
           env:
